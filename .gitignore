@@ -1,0 +1,86 @@
+# Dependencies
+node_modules/
+*/node_modules/
+
+# Keep only sanitized environment templates.
+.env
+.env.*
+!.env.example
+.envrc
+.npmrc
+.netrc
+.pypirc
+.aws/
+.ssh/
+.codex/
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+id_rsa*
+id_ed25519*
+credentials*.json
+*service-account*.json
+*serviceAccount*.json
+*firebase-adminsdk*.json
+secrets/
+*.secret
+*.secrets
+*.env
+*.bak
+*.dump
+*.bson
+*.sqlite*
+*.db
+*.zip
+*.tar.gz
+dump/
+backups/
+frontend/recipe-desktop.png
+frontend/recipe-mobile.png
+playwright-report/
+test-results/
+
+# Build outputs
+dist/
+build/
+*/dist/
+*/build/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Runtime & temporary files
+tmp/
+temp/
+*.tmp
+.cache/
+
+# Uploaded images & media
+uploads/
+backend/uploads/
+*.jpg.tmp
+*.png.tmp
+
+# Test coverage
+coverage/
+*/coverage/
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE / Editor files
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~

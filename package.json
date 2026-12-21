@@ -1,0 +1,32 @@
+{
+  "name": "fridgechef-ai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FridgeChef AI — Intelligent smart kitchen web application (Scan. Discover. Cook.)",
+  "scripts": {
+    "seed:recipes": "npm --prefix backend run seed:recipes",
+    "seed:nutrition": "npm --prefix backend run seed:nutrition --",
+    "check:nutrition": "npm --prefix backend run seed:nutrition -- --check",
+    "install:all": "npm install && npm --prefix backend install && npm --prefix frontend install",
+    "dev": "concurrently -n \"BACKEND,FRONTEND\" -c \"yellow,cyan\" \"npm --prefix backend run dev\" \"npm --prefix frontend run dev\"",
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "start:backend": "npm --prefix backend start",
+    "build": "npm --prefix frontend run build",
+    "test": "npm --prefix backend test && npm --prefix frontend test",
+    "test:backend": "npm --prefix backend test",
+    "test:frontend": "npm --prefix frontend test",
+    "test:pantry": "node frontend/e2e/pantry.mjs",
+    "verify:recipes": "node scripts/verify-recipes.mjs",
+    "lint": "npm --prefix backend run lint && npm --prefix frontend run lint",
+    "lint:backend": "npm --prefix backend run lint",
+    "lint:frontend": "npm --prefix frontend run lint"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "playwright-core": "^1.66.1"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

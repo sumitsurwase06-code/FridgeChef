@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+node scripts/check-secrets.mjs
+PATH="$PATH:$(git rev-parse --git-path tools)"
+gitleaks git --pre-commit --staged --redact --no-banner

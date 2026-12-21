@@ -1,0 +1,98 @@
+html:has(.recipe-dialog[open]) { overflow: hidden; }
+
+.recipe-dialog {
+  --pad: clamp(16px, 4vw, 30px);
+  --gold: var(--accent-primary);
+  margin: auto;
+  width: min(680px, 96vw);
+  max-width: none;
+  max-height: 92dvh;
+  overflow: hidden;
+  background: var(--background-secondary);
+  border: 1px solid #34343d;
+  border-radius: 24px;
+  box-shadow: 0 25px 90px #0009;
+  color: white;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+  color-scheme: dark;
+}
+.recipe-dialog[open] { display: flex; flex-direction: column; }
+.recipe-dialog::backdrop { background: #030309bf; backdrop-filter: blur(6px); }
+.recipe-dialog button { display: inline-flex; justify-content: center; align-items: center; gap: 7px; font-weight: 600; min-height: 40px; }
+.recipe-dialog button:disabled { opacity: .4; cursor: default; }
+.recipe-dialog button:hover:not(:disabled) { background: #ffffff10; color: white; }
+.recipe-dialog header, .recipe-dialog footer, .rd-tools, .rd-row, .rd-warning summary, .rd-counter {
+  display: flex; align-items: center; gap: 12px;
+}
+.recipe-dialog header {
+  padding: 20px var(--pad) 14px;
+  position: relative;
+  isolation: isolate;
+  min-height: min(155px, 20dvh);
+  max-height: 26dvh;
+  overflow: auto;
+  flex-shrink: 0;
+}
+.recipe-dialog header .rd-photo {
+  position: absolute; inset: 0 0 0 22%; z-index: -1; display: block;
+  mask-image: linear-gradient(to right, transparent, #0004 38%, black 80%);
+}
+.recipe-dialog header > div { text-shadow: 0 1px 5px black; }
+.recipe-dialog header p, .rd-step span { color: var(--gold); font-weight: 700; text-transform: uppercase; font-size: 11px; letter-spacing: .12em; }
+.recipe-dialog h2 { font-size: clamp(21px, 4vw, 28px); font-weight: 700; line-height: 1.24; margin: 3px 0 6px; }
+.recipe-dialog header span { display: flex; align-items: center; gap: 6px; color: #c0c0cb; font-size: 13px; text-transform: capitalize; }
+.recipe-dialog header button + button { margin-left: 0; }
+.recipe-dialog header > div { min-width: 0; }
+.recipe-dialog header button { flex: 0 0 40px; background: #101015de; border-radius: 50%; margin-left: auto; align-self: flex-start; }
+.recipe-dialog header button:hover:not(:disabled) { background: #292932; }
+.rd-nav { display: flex; padding: 0 var(--pad); border-bottom: 1px solid var(--border-primary); }
+.rd-nav button { color: #b7b7c3; flex: auto; border-bottom: 2px solid transparent; padding: 9px 0; font-size: 14px; }
+.rd-nav button[aria-pressed=true] { color: var(--gold); border-color: currentColor; }
+.rd-nav small { background: #ffffff12; border-radius: 8px; padding: 0 6px; }
+.rd-scroll { padding: 16px var(--pad); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #484853 transparent; }
+.rd-warning { color: #ffda9a; background: #ffa9220c; border: 1px solid #ffbb4426; border-radius: 12px; font-size: 13px; padding: 0 12px; }
+.rd-warning summary { cursor: pointer; padding: 10px 0; gap: 8px; }
+.rd-warning summary::-webkit-details-marker { display: none; }
+.rd-warning svg { flex: none; }
+.rd-warning svg:last-child { margin-left: auto; }
+.rd-warning[open] svg:last-child { transform: rotate(180deg); }
+.rd-warning p { padding-bottom: 8px; }
+.rd-tools { justify-content: space-between; margin: 18px 0 10px; }
+.rd-tools h3 { font-size: 17px; font-weight: 650; }
+.rd-tools p, .rd-row small, .recipe-dialog footer > div { color: #b6b6c2; font-size: 13px; }
+.rd-counter { gap: 4px; background: #22222b; border-radius: 13px; font-weight: 700; }
+.rd-counter button { width: 40px; color: var(--gold); border-radius: inherit; }
+.rd-row { position: relative; padding: 13px 4px; border-top: 1px solid #ffffff10; }
+label.rd-row { cursor: pointer; }
+label.rd-row:hover { background: #ffffff05; }
+.rd-row small { display: block; }
+.rd-row strong { margin-left: auto; font-variant-numeric: tabular-nums; font-size: 14px; color: #ffe780; text-align: right; }
+.rd-row input { position: absolute; opacity: 0; }
+.rd-box { display: grid; place-items: center; flex: 0 0 21px; height: 21px; border: 1px solid #70707e; border-radius: 7px; color: transparent; }
+.rd-row input:focus-visible + span { outline: 2px solid white; outline-offset: 3px; }
+.rd-row input:checked + span { background: var(--gold); color: #121218; border-color: transparent; }
+.rd-row input:checked ~ span:last-of-type { text-decoration: line-through; color: var(--text-secondary); }
+.rd-step { padding: 26px 0; }
+.rd-step p { font-size: clamp(19px, 4vw, 24px); margin: 12px 0 24px; line-height: 1.55; }
+.recipe-dialog footer { justify-content: space-between; padding: 15px var(--pad); border-top: 1px solid var(--border-primary); background: #191920; }
+.recipe-dialog footer > div { width: 38%; }
+.rd-track { height: 5px; border-radius: 10px; background: #34343f; margin-top: 6px; overflow: hidden; }
+.rd-track div { height: 100%; background: var(--gold); }
+.recipe-dialog footer button { background: var(--gold); color: #111116; padding: 11px 18px; border-radius: 13px; }
+.recipe-dialog footer button:hover:not(:disabled) { background: #ffe761; color: black; }
+@media (max-width: 480px), (max-height: 570px) {
+  .recipe-dialog .rd-nav { padding: 0 5px; }
+  .recipe-dialog .rd-nav button { font-size: 12px; }
+  .rd-nav small { display: none; }
+  .recipe-dialog header { min-height: min(120px, 18dvh); gap: 6px; }
+  .recipe-dialog header, .recipe-dialog footer { padding-block: 9px; }
+  .rd-nav button, .recipe-dialog footer button { font-size: 13px; gap: 4px; }
+  .recipe-dialog footer button { padding-inline: 10px; }
+  .rd-tools h3 { font-size: 15px; }
+  .recipe-dialog { max-height: 96dvh; }
+}
+@media (max-height: 570px) {
+  .recipe-dialog header p, .recipe-dialog header span { display: none; }
+  .recipe-dialog h2 { font-size: 19px; }
+}
