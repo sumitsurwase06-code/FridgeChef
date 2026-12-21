@@ -23,7 +23,7 @@
     "lint:frontend": "npm --prefix frontend run lint"
   },
   "devDependencies": {
-    "concurrently": "^9.1.2",
+    "concurrently": "^10.1.0",
     "playwright-core": "^1.66.1"
   },
   "engines": {
