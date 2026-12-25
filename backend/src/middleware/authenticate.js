@@ -1,3 +1,4 @@
+import { withDirectory } from '../services/ingredientDirectory.js';
 import { ERROR_CODES } from '../constants/errorCodes.js';
 import { HTTP_STATUS } from '../constants/httpStatus.js';
 import { User, USER_STATUSES } from '../models/User.js';
@@ -28,7 +29,8 @@ export async function authenticate(req, _res, next) {
     }
 
     const payload = verifyAccessToken(token);
-    const user = await User.findById(payload.sub);
+    const user = await User.findById(payload.sub,
+      'status sessionVersion role onboardingCompleted email fullName', { lean: true });
 
     if (!user) {
       throw new AppError(
@@ -46,6 +48,10 @@ export async function authenticate(req, _res, next) {
       );
     }
 
+    if ((payload.sessionVersion ?? 0) !== (user.sessionVersion ?? 0)) {
+      throw new AppError('Session revoked. Sign in again.', 401, ERROR_CODES.TOKEN_INVALID);
+    }
+
     req.user = {
       id: String(user._id),
       role: user.role,
@@ -55,7 +61,7 @@ export async function authenticate(req, _res, next) {
       fullName: user.fullName,
     };
 
-    next();
+    await withDirectory(next);
   } catch (error) {
     next(error);
   }

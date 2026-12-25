@@ -1,3 +1,5 @@
+import { LoadingState, LoadError } from '../../components/common/RequestState';
+import { EmptyIllustration } from '../../components/common/EmptyState';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useStore } from 'zustand';
@@ -7,7 +9,6 @@ import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Select } from '../../components/ui/Select';
 import { IconButton } from '../../components/ui/IconButton';
-import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { useAuthStore } from '../../store/useAuthStore';
 import { createPantryStore } from '../../store/pantryStore';
 import { PantryDialog } from '../../features/pantry/PantryDialog';
@@ -202,15 +203,15 @@ function Inventory() {
           {notice && <span className="text-emerald-300">{notice}</span>}
         </div>
         {actionError && <p role="alert" className="text-sm text-red-300">{actionError}</p>}
-        {loading ? <LoadingSpinner label="Loading pantry" /> : error ? (
-          <div role="alert" className="space-y-3"><p>{error}</p><Button onClick={() => load(query)}>Retry</Button></div>
+        {loading ? <LoadingState label="Loading pantry" /> : error ? (
+          <LoadError message={error} retry={() => load(query)} />
         ) : items.length ? (
           <div className={list ? 'space-y-3' : 'grid gap-4 sm:grid-cols-2 xl:grid-cols-3'}>
             {items.map(item => <IngredientCard key={item.id} item={item} list={list} open={setDialog} adjust={adjust} busy={busy} />)}
           </div>
         ) : (
           <div className="rounded-3xl border border-dashed border-border-primary px-5 py-14 text-center">
-            <PackageOpen aria-hidden className="mx-auto text-accent-primary" size={40} />
+            <EmptyIllustration icon={PackageOpen} />
             <h3 className="mt-4 font-display text-xl font-bold">{filtered ? 'No matching ingredients' : 'Your pantry is empty'}</h3>
             <p className="mb-5 mt-2 text-sm text-text-secondary">{filtered ? 'Try another name or clear your filters.' : 'Add your first ingredient to start tracking stock and expiry dates.'}</p>
             <Button variant="secondary" onClick={filtered ? reset : add}>{filtered ? 'Show all ingredients' : 'Add first ingredient'}</Button>

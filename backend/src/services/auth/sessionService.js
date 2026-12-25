@@ -16,7 +16,7 @@ function computeRefreshExpiry() {
  * @param {string} userId
  * @param {string} [sessionFamilyId]
  */
-export async function createSession(userId, sessionFamilyId = crypto.randomUUID()) {
+export async function createSession(userId, sessionFamilyId = crypto.randomUUID(), sessionVersion = 0) {
   const rawToken = generateOpaqueRefreshToken();
   const tokenHash = hashRefreshToken(rawToken);
   const expiresAt = computeRefreshExpiry();
@@ -24,6 +24,7 @@ export async function createSession(userId, sessionFamilyId = crypto.randomUUID(
   const session = await RefreshSession.create({
     userId,
     tokenHash,
+    sessionVersion,
     sessionFamilyId,
     expiresAt,
   });
@@ -102,7 +103,8 @@ export async function rotateRefreshSession(rawToken) {
 
   const { rawToken: nextRawToken, session: nextSession } = await createSession(
     existingSession.userId,
-    existingSession.sessionFamilyId
+    existingSession.sessionFamilyId,
+    existingSession.sessionVersion
   );
 
   await RefreshSession.updateOne(

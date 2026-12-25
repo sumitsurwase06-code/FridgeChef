@@ -11,6 +11,7 @@ const READY_STATE_LABELS = Object.freeze({
 let configuredUri = null;
 let reconnectTimer = null;
 let isConnecting = false;
+let driverMonitoring = false;
 let lastAttemptAt = 0;
 
 const RECONNECT_INTERVAL_MS = 15000;
@@ -64,7 +65,9 @@ export async function connectDatabase(uri, options = {}) {
     return true;
   }
 
-  if (isConnecting) {
+  // After the first successful connection, the driver owns reconnection. Creating
+  // another client during a transient outage leaves the original monitor running.
+  if (isConnecting || driverMonitoring) {
     return false;
   }
 
@@ -79,6 +82,7 @@ export async function connectDatabase(uri, options = {}) {
       serverSelectionTimeoutMS: timeoutMs,
       connectTimeoutMS: timeoutMs,
     });
+    driverMonitoring = true;
     clearReconnectTimer();
     console.info(`[DB] Connected to MongoDB (${redactMongoUri(uri)})`);
     return true;
@@ -100,7 +104,7 @@ export async function attemptReconnectIfNeeded() {
     return true;
   }
 
-  if (!configuredUri || isConnecting) {
+  if (!configuredUri || isConnecting || driverMonitoring) {
     return false;
   }
 
@@ -117,10 +121,17 @@ export async function attemptReconnectIfNeeded() {
 export async function disconnectDatabase() {
   clearReconnectTimer();
   configuredUri = null;
-  if (mongoose.connection.readyState !== 0) {
+  driverMonitoring = false;
+  // A disconnected driver may still have an active server monitor after an outage.
+  if (mongoose.connection.readyState !== 0 || mongoose.connection.getClient()) {
     await mongoose.connection.close();
     console.info('[DB] MongoDB connection closed.');
   }
+}
+
+// A configured connection can be down while the driver is still reconnecting.
+export function databaseUnavailable() {
+  return Boolean(configuredUri) && mongoose.connection.readyState !== 1;
 }
 
 /**

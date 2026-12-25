@@ -1,3 +1,4 @@
+import { Buffer } from 'node:buffer';
 import mongoose from 'mongoose';
 import { INGREDIENT_CATEGORIES, INGREDIENT_UNITS } from '../constants/ingredientCategories.js';
 import { RECIPE_LIMITS as limits, RECIPE_STATUSES, SLUG_PATTERN, slugFromTitle } from '../constants/recipeConstants.js';
@@ -39,6 +40,8 @@ const schema = new mongoose.Schema({
     default: [], validate: rows => rows.length <= limits.allergens,
   },
   status: { type: String, enum: RECIPE_STATUSES, default: 'draft', required: true },
+  customPhoto: { type: Buffer, select: false },
+  photoKey: String,
   source: { type: String, enum: ['admin', 'catalog'], default: 'admin', immutable: true },
   catalogKey: {
     type: String, immutable: true, match: SLUG_PATTERN,
@@ -58,6 +61,9 @@ const schema = new mongoose.Schema({
       delete ret._id;
       delete ret.__v;
       delete ret.createdBy;
+      ret.imageKey = ret.photoKey ?? ret.catalogKey ?? ret.slug;
+      delete ret.customPhoto;
+      delete ret.photoKey;
       delete ret.catalogKey;
       return ret;
     },
@@ -73,6 +79,7 @@ schema.pre('validate', function () {
 });
 
 schema.index({ status: 1, createdAt: -1, _id: -1 });
+schema.index({ status: 1, title: 1, _id: 1 });
 schema.index({ catalogKey: 1 }, { unique: true, sparse: true });
 schema.index({ status: 1, totalMinutes: 1, _id: 1 });
 schema.index({ status: 1, 'ingredients.normalizedName': 1 });

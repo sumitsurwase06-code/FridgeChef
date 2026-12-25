@@ -1,3 +1,5 @@
+import { useUnsavedChanges } from '../../routes/useUnsavedChanges';
+import { Card } from '../../components/ui/Card';
 import { useState } from 'react';
 import { Save } from 'lucide-react';
 import { AppLayout } from '../../layouts/AppLayout';
@@ -15,6 +17,8 @@ export function ProfilePage() {
   const [nameError, setNameError] = useState('');
   const [toast, setToast] = useState({ message: '', type: 'info' });
 
+  useUnsavedChanges(fullName.trim() !== (user?.fullName || ''));
+
   const handleSave = async (e) => {
     e.preventDefault();
     if (isLoading) return;
@@ -22,6 +26,7 @@ export function ProfilePage() {
 
     const trimmed = fullName.trim();
     if (trimmed.length < 2 || trimmed.length > 100) {
+      e.currentTarget.querySelector('input')?.focus();
       setNameError('Full name must be between 2 and 100 characters.');
       return;
     }
@@ -40,7 +45,7 @@ export function ProfilePage() {
   return (
     <AppLayout title="Profile" activeItem="profile">
       <div className="mx-auto max-w-2xl space-y-6">
-        <section className="rounded-3xl border border-border-primary bg-bg-secondary p-6 sm:p-8">
+        <Card as="section" className="p-6 sm:p-8">
           <h2 className="font-display text-xl font-extrabold text-text-primary">
             Personal Information
           </h2>
@@ -92,7 +97,7 @@ export function ProfilePage() {
               {isLoading ? 'Saving...' : 'Save Profile'}
             </Button>
           </form>
-        </section>
+        </Card>
       </div>
 
       <Toast

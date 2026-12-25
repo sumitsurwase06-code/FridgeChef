@@ -1,3 +1,5 @@
+import sharp from 'sharp';
+import { AdminEvent } from '../src/models/AdminEvent.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import mongoose from 'mongoose';
 import request from 'supertest';
@@ -121,6 +123,37 @@ describe.runIf(process.env.RECIPE_MONGO_TEST === '1')('Local MongoDB recipe cata
     await call('get', slug).expect(404);
     await call('delete', path, admin).expect(204);
     await call('get', path, admin).expect(404);
+  });
+
+  it('stores sanitized photos with versioned edits and protects drafts and editor controls', async () => {
+    const png = await sharp({ create: { width: 16, height: 16, channels: 3, background: 'orange' } }).png().toBuffer();
+    await call('get', '/editor-options').expect(403);
+    expect((await call('get', '/editor-options', admin)).body.data.units).toContain('g');
+    const upload = (token, photo) => call('post', '', token).field('recipe', JSON.stringify({ ...sample, title: 'Photo Salad' }))
+      .attach('image', photo, 'photo.png');
+    await upload(reader, png).expect(403);
+    await upload(admin, png.subarray(0, 12)).expect(422);
+    const { recipe } = (await upload(admin, png).expect(201)).body.data;
+    const path = '/' + recipe.id;
+    expect(recipe.imageKey).toMatch(/^upload:/);
+    expect(recipe.customPhoto).toBeUndefined();
+    await call('get', path + '/photo').expect(404);
+    await call('get', path + '/photo', admin).expect('Content-Type', /webp/).expect(200);
+    const published = (await call('patch', path, admin).send({ status: 'published', version: 0 }).expect(200)).body.data.recipe;
+    const image = await call('get', path + '/photo').query({ key: recipe.imageKey }).expect(200);
+    expect((await sharp(image.body).metadata()).format).toBe('webp');
+    await call('patch', path, admin).field('recipe', JSON.stringify({ title: 'Stale', version: 0 }))
+      .attach('image', png, 'photo.png').expect(409);
+    const replaced = await call('patch', path, admin).field('recipe', JSON.stringify({ version: published.version, title: 'New salad image' }))
+      .attach('image', png, 'replacement.png').expect(200);
+    expect(replaced.body.data.recipe.imageKey).not.toBe(recipe.imageKey);
+    await call('get', path + '/photo').query({ key: recipe.imageKey }).expect(404);
+    await call('patch', path, admin).send({ version: replaced.body.data.recipe.version, status: 'draft' }).expect(200);
+    await call('get', path + '/photo').expect(404);
+    await call('patch', path, admin).send({ removePhoto: true }).expect(200);
+    await call('get', path + '/photo', admin).expect(404);
+    expect(await AdminEvent.countDocuments({ target: recipe.id, action: 'recipe-update' })).toBe(4);
+    await call('delete', path, admin).expect(204);
   });
 
   it('filters published recipes, escapes literal search and paginates compact results', async () => {
@@ -285,7 +318,7 @@ describe.runIf(process.env.RECIPE_MONGO_TEST === '1')('Local MongoDB recipe cata
     const result = (await call('put', mine, admin).send({ rating: 5 }).expect(200)).body.data;
     expect(result.rating).toEqual({ count: 2, average: 4.5 });
     expect(result.reviews.find(row => !row.own)).toEqual({
-      rating: 4, comment: 'Nice', updatedAt: expect.any(String), own: false,
+      id: expect.any(String), reported: false, rating: 4, comment: 'Nice', updatedAt: expect.any(String), own: false,
     });
     expect((await call('get', viewed)).body.data.history[0].rating).toEqual(result.rating);
     await call('delete', '/history').expect(204);
@@ -296,6 +329,49 @@ describe.runIf(process.env.RECIPE_MONGO_TEST === '1')('Local MongoDB recipe cata
     await call('get', reviews).expect(404);
     await call('put', path + '/history').send({ event: 'viewed' }).expect(404);
     await call('put', mine).send({ rating: 2 }).expect(404);
+  });
+
+  it('reports anonymous reviews and guards moderation, visibility, ratings and audit history', async () => {
+    const { id } = (await post({ title: 'Moderation Test', status: 'published' })).body.data.recipe;
+    const path = '/' + id + '/reviews';
+    const queue = '/api/v1/admin/reviews';
+    const read = async token => (await call('get', path, token).expect(200)).body.data;
+    await call('put', path + '/me').send({ rating: 2, comment: 'Example' }).expect(200);
+    const row = (await read(admin)).reviews[0];
+    const flag = (token, reason = 'spam') => call('post', path + '/' + row.id + '/report', token)
+      .send({ reason, updatedAt: row.updatedAt });
+    await flag(reader).expect(409);
+    await flag(admin, 'bad').expect(422);
+    await flag(admin).expect(204);
+    await flag(admin).expect(409);
+    expect((await read(admin)).reviews[0].reported).toBe(true);
+    const list = async (filter = 'reported') => (await request(app).get(queue)
+      .query({ filter, rating: 2, search: 'Moderation Test' }).set('Authorization', admin).expect(200)).body.data.reviews;
+    await request(app).get(queue).expect(401);
+    await request(app).get(queue).set('Authorization', reader).expect(403);
+    const [entry] = await list();
+    expect(entry.reports).toEqual(['spam']);
+    expect(JSON.stringify(entry)).not.toMatch(/userId|reporter|email/);
+    const act = (action, revision, token = admin) => request(app).post(queue + '/' + row.id)
+      .set('Authorization', token).send({ action, revision });
+    await act('hide', entry.revision, reader).expect(403);
+    await act('dismiss', entry.revision).expect(200);
+    expect(await list()).toEqual([]);
+    await flag(admin).expect(204);
+    await act('hide', entry.revision).expect(409);
+    await act('hide', (await list())[0].revision).expect(200);
+    expect(await read(admin)).toMatchObject({ reviews: [], rating: { count: 0, average: null } });
+    expect((await read(reader)).mine.hidden).toBe(true);
+    const hidden = (await list('hidden'))[0];
+    await call('put', path + '/me').send({ rating: 2, comment: 'Changed' }).expect(200);
+    await act('restore', hidden.revision).expect(409);
+    expect((await read(admin)).reviews).toEqual([]);
+    await act('restore', (await list('hidden'))[0].revision).expect(200);
+    expect((await read(admin)).rating).toEqual({ count: 1, average: 2 });
+    await act('delete', (await list('visible'))[0].revision).expect(200);
+    expect((await read(reader)).mine).toBeNull();
+    expect(await mongoose.model('AdminEvent').countDocuments({ target: row.id, outcome: 'allowed' })).toBe(4);
+    await call('delete', '/' + id, admin).expect(204);
   });
 
   it('paginates reviews without exposing identities and clears activity after recipe deletion', async () => {

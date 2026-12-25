@@ -20,10 +20,9 @@ export const apiClient = axios.create({
 let authHandlers = {
   getAccessToken: () => null,
   refreshSession: async () => null,
-  onAuthFailure: () => {},
+  getSessionId: () => 0,
 };
 
-let activeRefreshPromise = null;
 
 export function registerAuthHandlers(handlers) {
   authHandlers = { ...authHandlers, ...handlers };
@@ -44,7 +43,8 @@ function normalizeApiError(error) {
     return {
       status,
       code: data?.error?.code || 'API_ERROR',
-      message: data?.error?.message || `Request failed with status ${status}.`,
+      message: status >= 500 ? 'FridgeChef is temporarily unavailable. Please try again shortly.' :
+        data?.error?.message || 'We could not complete that request. Check your details and try again.',
       requestId: data?.error?.requestId || null,
       details: data?.error?.details || null,
       isNetworkError: false,
@@ -55,7 +55,7 @@ function normalizeApiError(error) {
     return {
       status: 0,
       code: 'REQUEST_TIMEOUT',
-      message: 'Backend request timed out. Please verify the API server is running.',
+      message: 'The request took too long. Check your connection and try again.',
       requestId: null,
       details: null,
       isNetworkError: true,
@@ -65,7 +65,7 @@ function normalizeApiError(error) {
   return {
     status: 0,
     code: 'NETWORK_ERROR',
-    message: 'Unable to reach the FridgeChef AI backend service.',
+    message: 'We could not reach FridgeChef. Check your connection or try again shortly.',
     requestId: null,
     details: null,
     isNetworkError: true,
@@ -74,13 +74,15 @@ function normalizeApiError(error) {
 
 apiClient.interceptors.request.use(
   (config) => {
+    config._sessionId ??= authHandlers.getSessionId();
     const token = authHandlers.getAccessToken?.();
     if (token && !config.headers.Authorization) {
       config.headers.Authorization = `Bearer ${token}`;
     }
     return config;
   },
-  (error) => Promise.reject(error)
+  undefined,
+  { synchronous: true }
 );
 
 apiClient.interceptors.response.use(
@@ -92,29 +94,22 @@ apiClient.interceptors.response.use(
     if (
       status === 401 &&
       originalRequest &&
+      originalRequest._sessionId === authHandlers.getSessionId() &&
       !originalRequest._retry &&
       !isAuthBypassPath(originalRequest.url)
     ) {
       originalRequest._retry = true;
 
       try {
-        if (!activeRefreshPromise) {
-          activeRefreshPromise = Promise.resolve(authHandlers.refreshSession()).finally(() => {
-            activeRefreshPromise = null;
-          });
-        }
-
-        const nextAccessToken = await activeRefreshPromise;
-        if (nextAccessToken) {
+        // The store shares a single refresh within this session.
+        const nextAccessToken = await authHandlers.refreshSession();
+        if (nextAccessToken && originalRequest._sessionId === authHandlers.getSessionId()) {
           originalRequest.headers.Authorization = `Bearer ${nextAccessToken}`;
           return apiClient(originalRequest);
         }
       } catch {
-        authHandlers.onAuthFailure?.();
         return Promise.reject(normalizeApiError(error));
       }
-
-      authHandlers.onAuthFailure?.();
     }
 
     return Promise.reject(normalizeApiError(error));

@@ -1,3 +1,4 @@
+import { trackGeneration } from './chefUsage.js';
 import crypto from 'node:crypto';
 import { getEnv } from '../../config/env.js';
 import { ERROR_CODES } from '../../constants/errorCodes.js';
@@ -21,8 +22,9 @@ export async function recognizeIngredientsFromImage({
   const { MAX_SCAN_INGREDIENTS } = getEnv();
 
   let model = null;
+  let aiResult;
   try {
-    const aiResult = await analyzeIngredientImageWithGemini({ buffer, mimeType });
+    aiResult = await analyzeIngredientImageWithGemini({ buffer, mimeType });
     model = aiResult.model;
 
     let parsedJson;
@@ -71,6 +73,7 @@ export async function recognizeIngredientsFromImage({
       );
     }
 
+    trackGeneration('scan', true, aiResult.metadata, aiResult.started);
     return {
       provider: 'gemini',
       model,
@@ -80,6 +83,7 @@ export async function recognizeIngredientsFromImage({
       processingDurationMs: durationMs,
     };
   } catch (error) {
+    if (aiResult) trackGeneration('scan', false, aiResult.metadata, aiResult.started, error);
     const durationMs = Date.now() - startedAt;
     if (process.env.NODE_ENV !== 'test') {
       console.warn(

@@ -50,14 +50,14 @@ export function SystemStatusPanel() {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent-primary">
-              Phase 1 Diagnostics
+              Service status
             </p>
-            <h2
+            <h1
               id="system-status-heading"
               className="mt-2 font-display text-2xl font-bold text-text-primary sm:text-3xl"
             >
               System Connectivity<span className="text-accent-primary">.</span>
-            </h2>
+            </h1>
             <p className="mt-1.5 text-sm text-text-secondary">
               Live runtime verification across the React client, Express API, and MongoDB database.
             </p>
@@ -74,7 +74,6 @@ export function SystemStatusPanel() {
               icon={RefreshCw}
               onClick={checkSystemStatus}
               disabled={isLoading}
-              aria-label="Retry system connection check"
             >
               {isLoading ? 'Checking...' : 'Retry Connection'}
             </Button>
@@ -114,7 +113,7 @@ export function SystemStatusPanel() {
         )}
 
         {/* 3 Diagnostic Cards */}
-        <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-3">
+        <div className="mt-8 grid grid-cols-1 gap-5 xl:grid-cols-3">
           {/* Card 1: React Frontend */}
           <div className="rounded-card border border-border-primary bg-surface-primary p-6 transition-colors hover:border-border-primary/80">
             <div className="flex items-center justify-between gap-3">

@@ -6,6 +6,9 @@ dotenv.config();
 
 const DEFAULT_DEV_JWT_SECRET = randomBytes(48).toString('base64url');
 
+const optionalRate = z.preprocess(value => typeof value === 'string' && !value.trim() ? undefined : value,
+  z.coerce.number().nonnegative().max(1000000).optional());
+
 const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -35,6 +38,8 @@ const envSchema = z
     COOKIE_SAME_SITE: z.enum(['lax', 'strict', 'none']).default('lax'),
     BCRYPT_WORK_FACTOR: z.coerce.number().int().min(4).max(14).default(12),
     GEMINI_API_KEY: z.string().trim().optional().default(''),
+    CHEF_INPUT_USD_PER_MILLION: optionalRate,
+    CHEF_OUTPUT_USD_PER_MILLION: optionalRate,
     GEMINI_MODEL: z.string().trim().optional().default(''),
     AI_SCAN_TIMEOUT_MS: z.coerce.number().int().min(3000).max(120000).default(25000),
     MAX_IMAGE_SIZE_MB: z.coerce.number().min(1).max(20).default(5),

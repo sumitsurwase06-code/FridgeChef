@@ -6,6 +6,8 @@ const schema = new mongoose.Schema({
   name: { type: String, required: true },
   normalizedName: { type: String, required: true, unique: true },
   category: { type: String, enum: INGREDIENT_CATEGORIES, required: true },
+  revision: { type: Number, default: 0 },
+  weights: { piece: Number, cup: Number },
   per100g: {
     caloriesKcal: { type: Number, required: true, min: 0, max: 1000 },
     proteinG: grams,

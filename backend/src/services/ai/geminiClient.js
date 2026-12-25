@@ -1,3 +1,4 @@
+import { trackGeneration } from './chefUsage.js';
 import { GoogleGenAI } from '@google/genai';
 import { getEnv } from '../../config/env.js';
 import { ERROR_CODES } from '../../constants/errorCodes.js';
@@ -90,12 +91,16 @@ export async function analyzeIngredientImageWithGemini({ buffer, mimeType }) {
   const base64Image = buffer.toString('base64');
 
   const executeCall = async () => {
+    const controller = new globalThis.AbortController();
     let timerId;
+    let metadata;
+    const started = Date.now();
     const timeoutPromise = new Promise((_, reject) => {
       timerId = setTimeout(() => {
         const timeoutErr = new Error('Gemini request timed out');
         timeoutErr.name = 'AbortError';
         reject(timeoutErr);
+        controller.abort();
       }, timeoutMs);
       timerId.unref?.();
     });
@@ -119,6 +124,8 @@ export async function analyzeIngredientImageWithGemini({ buffer, mimeType }) {
             },
           ],
           config: {
+            abortSignal: controller.signal,
+            httpOptions: { timeout: timeoutMs, retryOptions: { attempts: 1 } },
             responseMimeType: 'application/json',
             responseSchema: GEMINI_RESPONSE_SCHEMA,
             temperature: 0.1,
@@ -127,8 +134,11 @@ export async function analyzeIngredientImageWithGemini({ buffer, mimeType }) {
         timeoutPromise,
       ]);
 
+      metadata = response?.usageMetadata;
+      const reason = response?.candidates?.[0]?.finishReason;
       const text = response?.text;
-      if (!text || typeof text !== 'string') {
+      if (response?.promptFeedback?.blockReason || (reason && reason !== 'STOP') ||
+          typeof text !== 'string' || !text.trim()) {
         throw new AppError(
           'AI provider returned an empty or blocked response.',
           HTTP_STATUS.BAD_GATEWAY,
@@ -136,7 +146,11 @@ export async function analyzeIngredientImageWithGemini({ buffer, mimeType }) {
         );
       }
 
-      return { rawText: text, model };
+      // The recognition service records this attempt after schema validation.
+      return { rawText: text, model, started, metadata };
+    } catch (error) {
+      trackGeneration('scan', false, metadata, started, error);
+      throw error;
     } finally {
       clearTimeout(timerId);
     }

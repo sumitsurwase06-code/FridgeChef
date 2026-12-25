@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import { Button } from '../ui/Button';
 
 /**
  * Accessible mobile navigation drawer for the public Navbar.
@@ -36,11 +35,7 @@ export function MobileMenu({
 
         {isAuthenticated ? (
           <div className="pt-3">
-            <Link to={appTarget} onClick={onClose} className="block">
-              <Button variant="primary" className="w-full">
-                Dashboard
-              </Button>
-            </Link>
+            <Link to={appTarget} onClick={onClose} className="ui-button ui-primary px-6 w-full">Dashboard</Link>
           </div>
         ) : (
           <>
@@ -53,11 +48,7 @@ export function MobileMenu({
             </Link>
 
             <div className="pt-3">
-              <Link to="/register" onClick={onClose} className="block">
-                <Button variant="primary" className="w-full">
-                  Get Started
-                </Button>
-              </Link>
+              <Link to="/register" onClick={onClose} className="ui-button ui-primary px-6 w-full">Get Started</Link>
             </div>
           </>
         )}

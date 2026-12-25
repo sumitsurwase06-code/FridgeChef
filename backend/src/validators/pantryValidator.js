@@ -54,6 +54,7 @@ export const paginationSchema = z.strictObject({
   limit: z.coerce.number().int().min(1).max(limits.MAX_LIMIT).default(limits.DEFAULT_LIMIT),
 });
 export const listPantryItemsQuerySchema = paginationSchema.extend({
+  includeSummary: z.enum(['true', 'false']).transform(value => value === 'true').optional(),
   expiry: z.enum(['fresh', 'unknown', 'expired', 'expiring_soon']).optional(),
   stock: z.enum(['in_stock', 'low_stock', 'out_of_stock']).optional(),
   sort: z.enum(['newest', 'oldest', 'name', 'expiry', 'quantity_asc', 'quantity_desc', 'storage']).optional(),

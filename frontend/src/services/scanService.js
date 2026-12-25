@@ -22,7 +22,7 @@ export async function createManualScan(ingredients) {
 }
 
 export async function listScans({ page = 1, limit = 10, status } = {}) {
-  const params = { page, limit };
+  const params = { page, limit, view: 'summary' };
   if (status) {
     params.status = status;
   }

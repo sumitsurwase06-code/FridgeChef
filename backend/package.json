@@ -11,8 +11,11 @@
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
     "test": "vitest run",
+    "test:integration": "vitest run --config integration/vitest.config.js",
+    "test:ai": "vitest run tests/aiQuality.test.js tests/chefChat.test.js tests/chefUsage.test.js tests/scan.test.js tests/mealPlannerAI.test.js tests/restrictions.test.js",
+    "test:ai:live": "node scripts/verifyLiveAI.js",
     "test:watch": "vitest",
-    "lint": "eslint src tests"
+    "lint": "eslint src tests integration scripts/performance scripts/recovery"
   },
   "dependencies": {
     "@google/genai": "^3.11.1",

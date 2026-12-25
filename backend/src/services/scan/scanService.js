@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import crypto from 'node:crypto';
 import { ERROR_CODES } from '../../constants/errorCodes.js';
 import { HTTP_STATUS } from '../../constants/httpStatus.js';
@@ -101,6 +102,7 @@ export async function listUserScans({
   userId,
   page = 1,
   limit = 10,
+  view,
   status,
   from,
   to,
@@ -118,16 +120,25 @@ export async function listUserScans({
   }
 
   const skip = (page - 1) * limit;
+  const sort = { createdAt: -1, _id: -1 };
+  const compact = view === 'summary';
+  const count = field => ({ $size: { $ifNull: ['$' + field, []] } });
+  const rows = compact ? IngredientScan.aggregate([
+    { $match: { ...filter, userId: new mongoose.Types.ObjectId(userId) } },
+    { $sort: sort }, { $skip: skip }, { $limit: limit },
+    { $project: {
+      _id: 0, id: { $toString: '$_id' }, status: 1, source: 1, createdAt: 1,
+      detectedCount: count('detectedIngredients'), confirmedCount: count('confirmedIngredients'),
+      importedCount: count('importedIndexes'),
+    } },
+  ]) : IngredientScan.find(filter).sort(sort).skip(skip).limit(limit);
   const [scans, total] = await Promise.all([
-    IngredientScan.find(filter)
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(limit),
+    rows,
     IngredientScan.countDocuments(filter),
   ]);
 
   return {
-    scans: scans.map((doc) => doc.toJSON()),
+    scans: compact ? scans : scans.map((doc) => doc.toJSON()),
     pagination: {
       page,
       limit,

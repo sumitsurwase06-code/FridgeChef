@@ -4,11 +4,17 @@ import { sendError } from '../utils/apiResponse.js';
 
 export function errorHandler(err, _req, res, _next) {
   let statusCode = err.statusCode || HTTP_STATUS.INTERNAL_SERVER_ERROR;
-  let code = err.code || ERROR_CODES.INTERNAL_ERROR;
+  let code = err.isOperational && err.code ? err.code : ERROR_CODES.INTERNAL_ERROR;
   let message = err.isOperational ? err.message : 'An unexpected internal server error occurred.';
   let details = err.isOperational ? err.details : undefined;
 
-  if (err.type === 'entity.too.large') {
+  if (['MongoServerSelectionError', 'MongoNetworkError', 'MongoNetworkTimeoutError',
+    'MongooseServerSelectionError'].includes(err.name)) {
+    statusCode = HTTP_STATUS.SERVICE_UNAVAILABLE;
+    code = ERROR_CODES.DATABASE_UNAVAILABLE;
+    message = 'Database connection interrupted. Check the latest data before retrying.';
+    res.set('Retry-After', '5');
+  } else if (err.type === 'entity.too.large') {
     statusCode = HTTP_STATUS.PAYLOAD_TOO_LARGE;
     code = ERROR_CODES.PAYLOAD_TOO_LARGE;
     message = 'Request payload exceeds the maximum allowed size.';

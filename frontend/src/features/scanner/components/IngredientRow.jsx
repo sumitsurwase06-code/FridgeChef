@@ -38,7 +38,7 @@ export function IngredientRow({
             placeholder="e.g., Tomato"
             maxLength={80}
             disabled={disabled}
-            className="mt-1 min-h-[42px] w-full rounded-xl border border-border-primary bg-bg-secondary px-3 py-2 text-sm text-text-primary placeholder:text-text-secondary/50 focus:border-accent-primary focus:outline-none disabled:opacity-60"
+            className="mt-1 min-h-[42px] w-full rounded-xl border border-border-primary bg-bg-secondary px-3 py-2 text-sm text-text-primary placeholder:text-text-secondary focus:border-accent-primary focus:outline-none disabled:opacity-60"
           />
         </div>
 
@@ -85,7 +85,7 @@ export function IngredientRow({
             }
             placeholder="Optional"
             disabled={disabled}
-            className="mt-1 min-h-[42px] w-full rounded-xl border border-border-primary bg-bg-secondary px-3 py-2 text-sm text-text-primary placeholder:text-text-secondary/50 focus:border-accent-primary focus:outline-none disabled:opacity-60"
+            className="mt-1 min-h-[42px] w-full rounded-xl border border-border-primary bg-bg-secondary px-3 py-2 text-sm text-text-primary placeholder:text-text-secondary focus:border-accent-primary focus:outline-none disabled:opacity-60"
           />
         </div>
 

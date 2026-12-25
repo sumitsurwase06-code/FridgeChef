@@ -33,7 +33,7 @@ export const createRecipeSchema = z.strictObject({
 });
 
 export const updateRecipeSchema = createRecipeSchema.partial()
-  .extend({ version: z.number().int().nonnegative().optional() })
+  .extend({ removePhoto: z.literal(true).optional(), version: z.number().int().nonnegative().optional() })
   .refine(body => Object.keys(body).some(key => key !== 'version'), 'Provide a recipe field to update.');
 
 export const idParams = z.strictObject({ recipeId: z.string().regex(/^[a-f\d]{24}$/i) });
@@ -54,7 +54,19 @@ export const matchOptions = z.strictObject({
   servings: z.coerce.number().int().min(1).max(limits.servings).optional(),
 });
 
+export const nutritionOptions = z.strictObject({
+  servings: matchOptions.shape.servings,
+  includeOptional: z.enum(['true', 'false']).default('true').transform(value => value === 'true'),
+});
+
+export const calculationBody = z.strictObject({
+  servings: z.number().int().min(1).max(limits.servings).default(1),
+  ingredients: z.array(ingredient.extend({ category: ingredient.shape.category.optional() }))
+    .min(1).max(limits.ingredients),
+});
+
 export const matchFilters = recipeFilters.omit({ status: true, sort: true }).extend({
+  compatibleOnly: z.enum(['true', 'false']).transform(value => value === 'true').optional(),
   ...matchOptions.shape,
   readyOnly: z.enum(['true', 'false']).transform(value => value === 'true').optional(),
   minMatch: z.coerce.number().min(0).max(100).default(0),
@@ -66,4 +78,9 @@ export const reviewPage = recipeFilters.pick({ page: true });
 export const reviewBody = z.strictObject({
   rating: z.number().int().min(1).max(5),
   comment: z.string().trim().max(1000).default(''),
+});
+
+export const reportBody = z.strictObject({
+  reason: z.enum(['spam', 'abuse', 'unsafe', 'privacy', 'other']),
+  updatedAt: z.iso.datetime(),
 });

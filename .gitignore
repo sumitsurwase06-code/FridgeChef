@@ -84,3 +84,8 @@ desktop.ini
 *.swp
 *.swo
 *~
+
+# Local UI audit captures from synthetic test accounts
+/frontend/ui-audit/
+/backend/performance-results/
+/release-results/

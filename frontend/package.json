@@ -6,6 +6,12 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "metrics": "node e2e/buildMetrics.mjs",
+    "test:performance": "node e2e/performance.mjs",
+    "test:pwa": "node e2e/pwa.mjs",
+    "test:landing": "node e2e/landing.mjs",
+    "test:browsers": "node e2e/verifyUI.mjs",
+    "verify:ui": "npm run build && npm run metrics && npm run test:performance && npm run test:landing && npm run test:pwa && npm run test:browsers && npm --prefix .. run audit:ui",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -13,12 +19,10 @@
   },
   "dependencies": {
     "axios": "^1.7.9",
-    "framer-motion": "^12.0.0",
     "lucide-react": "^0.474.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-router-dom": "^7.1.5",
-    "recharts": "^2.15.1",
     "zustand": "^5.0.3"
   },
   "devDependencies": {
@@ -27,11 +31,13 @@
     "@testing-library/react": "^16.2.0",
     "@vitejs/plugin-react": "^4.3.4",
     "autoprefixer": "^10.4.20",
+    "axe-core": "^4.14.1",
     "eslint": "^9.18.0",
     "eslint-plugin-react-hooks": "^5.1.0",
     "eslint-plugin-react-refresh": "^0.4.18",
     "jsdom": "^26.0.0",
     "postcss": "^8.5.1",
+    "sharp": "^0.35.6",
     "tailwindcss": "^3.4.17",
     "vitest": "^5.1.2"
   },

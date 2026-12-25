@@ -16,8 +16,7 @@ const mount = () => render(<MemoryRouter><PantryPage /></MemoryRouter>);
 const click = name => fireEvent.click(screen.getByRole('button', { name }));
 
 beforeEach(() => {
-  vi.spyOn(api, 'listItems').mockResolvedValue(result([tomato]));
-  vi.spyOn(api, 'getSummary').mockResolvedValue({ totalItems: 1, lowStock: 1 });
+  vi.spyOn(api, 'listItems').mockResolvedValue({ ...result([tomato]), summary: { totalItems: 1, lowStock: 1 } });
 });
 
 afterEach(() => {
@@ -111,4 +110,14 @@ it('keeps the inventory available after a failed deletion', async () => {
   await expect(store.getState().mutate('delete', tomato)).rejects.toThrow('Offline');
   expect(store.getState().items).toEqual([tomato]);
   expect(store.getState().loading).toBe(false);
+});
+
+it('requests the summary with the first page and reuses it until refresh', async () => {
+  const store = createPantryStore();
+  await store.getState().load({ page: 1 });
+  api.listItems.mockResolvedValueOnce(result([]));
+  await store.getState().load({ page: 2 });
+  expect(store.getState().summary.totalItems).toBe(1);
+  await store.getState().load({ page: 2 }, true);
+  expect(api.listItems.mock.calls.map(([query]) => query.includeSummary)).toEqual([true, undefined, true]);
 });

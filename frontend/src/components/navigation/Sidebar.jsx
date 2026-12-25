@@ -1,9 +1,14 @@
-import { LogOut, ChefHat } from 'lucide-react';
+import { useAuthStore } from '../../store/useAuthStore';
+import { LogOut, ChefHat, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { APP_META } from '../../constants/appConstants';
 import { APP_NAV_ITEMS } from '../../constants/navigationConstants';
 
 export function Sidebar({ activeItem = 'dashboard', onSelectItem, onLogout }) {
+  const admin = useAuthStore(state => state.user?.role === 'admin');
+  const items = admin ? [...APP_NAV_ITEMS, {
+    id: 'admin', path: '/admin', label: 'Administration', icon: ShieldCheck, enabled: true,
+  }] : APP_NAV_ITEMS;
   return (
     <aside
       aria-label="Application sidebar"
@@ -11,6 +16,7 @@ export function Sidebar({ activeItem = 'dashboard', onSelectItem, onLogout }) {
     >
       <Link
         to="/app"
+        onClick={() => onSelectItem?.(null)}
         className="flex items-center gap-2.5 px-2 pb-6"
         aria-label="FridgeChef AI Dashboard"
       >
@@ -23,8 +29,8 @@ export function Sidebar({ activeItem = 'dashboard', onSelectItem, onLogout }) {
         </span>
       </Link>
 
-      <nav className="flex flex-1 flex-col gap-1 overflow-y-auto">
-        {APP_NAV_ITEMS.map((item) => {
+      <nav aria-label="Kitchen navigation" className="flex flex-1 flex-col gap-1 overflow-y-auto">
+        {items.map((item) => {
           const Icon = item.icon;
           const isActive = item.id === activeItem;
 
@@ -51,6 +57,7 @@ export function Sidebar({ activeItem = 'dashboard', onSelectItem, onLogout }) {
             <button
               key={item.id}
               type="button"
+              aria-current={isActive ? "page" : undefined}
               onClick={() => onSelectItem?.(item)}
               className={`flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-left text-sm font-medium transition-colors ${
                 isActive

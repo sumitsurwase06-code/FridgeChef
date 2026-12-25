@@ -1,3 +1,4 @@
+import { SkipLink } from '../components/common/SkipLink';
 import { Link } from 'react-router-dom';
 import { Navbar } from '../components/navigation/Navbar';
 import { APP_META, SECTION_IDS } from '../constants/appConstants';
@@ -5,16 +6,11 @@ import { APP_META, SECTION_IDS } from '../constants/appConstants';
 export function MainLayout({ children }) {
   return (
     <div className="flex min-h-screen flex-col bg-bg-primary text-text-primary">
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-accent-primary focus:px-5 focus:py-2.5 focus:font-display focus:text-sm focus:font-semibold focus:text-text-on-accent"
-      >
-        Skip to main content
-      </a>
+      <SkipLink />
 
       <Navbar />
 
-      <main id="main-content" className="flex-1">
+      <main id="main-content" tabIndex={-1} className="flex-1">
         {children}
       </main>
 
@@ -30,8 +26,7 @@ export function MainLayout({ children }) {
                 <span className="text-accent-primary">.</span>
               </Link>
               <p className="mt-2 text-sm text-text-secondary">
-                {APP_META.SUB_TAGLINE} Intelligent kitchen workflow preview for ingredient discovery
-                and zero-waste cooking.
+                {APP_META.SUB_TAGLINE} Plan meals around what you already have.
               </p>
             </div>
 
@@ -62,7 +57,12 @@ export function MainLayout({ children }) {
 
           <div className="mt-8 flex flex-col items-start justify-between gap-2 border-t border-border-primary/60 pt-6 text-xs text-text-secondary sm:flex-row sm:items-center">
             <p>&copy; {new Date().getFullYear()} {APP_META.NAME}. All rights reserved.</p>
-            <p>Phase 2 UI/UX Preview &bull; Authentication &amp; AI features launch in Phase 3+</p>
+            <nav aria-label="Help and policies" className="flex flex-wrap gap-x-5 text-sm">
+              <Link className="py-3 hover:underline" to="/#faq">FAQ</Link>
+              <Link className="py-3 hover:underline" to="/privacy">Privacy policy</Link>
+              <Link className="py-3 hover:underline" to="/terms">Terms and conditions</Link>
+              <Link className="py-3 hover:underline" to="/support">Support</Link>
+            </nav>
           </div>
         </div>
       </footer>

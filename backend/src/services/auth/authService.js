@@ -23,6 +23,7 @@ export function serializeUser(userDoc) {
     role: userDoc.role,
     status: userDoc.status,
     onboardingCompleted: Boolean(userDoc.onboardingCompleted),
+    ...(userDoc.deletionRequestedAt && { deletionRequestedAt: userDoc.deletionRequestedAt }),
     lastLoginAt: userDoc.lastLoginAt || null,
     createdAt: userDoc.createdAt || null,
     updatedAt: userDoc.updatedAt || null,
@@ -69,7 +70,7 @@ export async function register({ fullName, email, password }) {
   }
 
   const { token: accessToken, expiresIn } = signAccessToken(user);
-  const { rawToken: refreshToken } = await createSession(user._id);
+  const { rawToken: refreshToken } = await createSession(user._id, undefined, user.sessionVersion);
 
   return {
     user: serializeUser(user),
@@ -115,7 +116,7 @@ export async function login({ email, password }) {
   await user.save();
 
   const { token: accessToken, expiresIn } = signAccessToken(user);
-  const { rawToken: refreshToken } = await createSession(user._id);
+  const { rawToken: refreshToken } = await createSession(user._id, undefined, user.sessionVersion);
 
   return {
     user: serializeUser(user),
@@ -129,7 +130,7 @@ export async function login({ email, password }) {
  * Rotates a refresh session and issues a new short-lived access token.
  */
 export async function refresh(rawToken) {
-  const { userId, rawToken: nextRefreshToken } = await rotateRefreshSession(rawToken);
+  const { userId, session, rawToken: nextRefreshToken } = await rotateRefreshSession(rawToken);
 
   const user = await User.findById(userId);
   if (!user) {
@@ -149,6 +150,10 @@ export async function refresh(rawToken) {
     );
   }
 
+  if ((session?.sessionVersion ?? 0) !== (user.sessionVersion ?? 0)) {
+    await revokeSessionByToken(nextRefreshToken);
+    throw new AppError('Session revoked. Sign in again.', 401, ERROR_CODES.TOKEN_INVALID);
+  }
   const { token: accessToken, expiresIn } = signAccessToken(user);
 
   return {
@@ -167,9 +172,10 @@ export async function logout(rawToken) {
 }
 
 /**
- * Revokes all active refresh sessions for the authenticated user.
+ * Invalidate issued access tokens as well as stored refresh sessions.
  */
 export async function logoutAll(userId) {
+  await User.updateOne({ _id: userId }, { $inc: { sessionVersion: 1 } });
   await revokeAllUserSessions(userId);
 }
 
@@ -191,15 +197,22 @@ export async function changePassword(userId, { currentPassword, newPassword }) {
     );
   }
 
-  user.passwordHash = await hashPassword(newPassword);
-  await user.save();
+  // Commit the new password and invalidate prior tokens in the same write.
+  const updated = await User.findOneAndUpdate(
+    { _id: user._id, passwordHash: user.passwordHash, status: USER_STATUSES.ACTIVE },
+    { $set: { passwordHash: await hashPassword(newPassword) }, $inc: { sessionVersion: 1 } },
+    { returnDocument: 'after', runValidators: true }
+  );
+  if (!updated) {
+    throw new AppError('Account changed. Sign in again.', HTTP_STATUS.UNAUTHORIZED, ERROR_CODES.TOKEN_INVALID);
+  }
 
-  await revokeAllUserSessions(user._id);
-  const { token: accessToken, expiresIn } = signAccessToken(user);
-  const { rawToken: refreshToken } = await createSession(user._id);
+  await revokeAllUserSessions(updated._id);
+  const { token: accessToken, expiresIn } = signAccessToken(updated);
+  const { rawToken: refreshToken } = await createSession(updated._id, undefined, updated.sessionVersion);
 
   return {
-    user: serializeUser(user),
+    user: serializeUser(updated),
     accessToken,
     expiresIn,
     refreshToken,

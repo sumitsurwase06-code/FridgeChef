@@ -16,6 +16,7 @@ const STATUS_BADGE = {
 
 export function ScanHistoryCard({ scan, onDelete }) {
   const sourceInfo = SOURCE_META[scan.source] || SOURCE_META.upload;
+  const imported = scan.importedCount ?? scan.importedIndexes?.length ?? 0;
   const SourceIcon = sourceInfo.icon;
   const statusClass = STATUS_BADGE[scan.status] || STATUS_BADGE.processing;
 
@@ -42,17 +43,17 @@ export function ScanHistoryCard({ scan, onDelete }) {
           <span>
             Detected:{' '}
             <strong className="text-text-primary">
-              {scan.detectedIngredients?.length ?? 0}
+              {scan.detectedCount ?? scan.detectedIngredients?.length ?? 0}
             </strong>
           </span>
           <span>
             Confirmed:{' '}
             <strong className="text-text-primary">
-              {scan.confirmedIngredients?.length ?? 0}
+              {scan.confirmedCount ?? scan.confirmedIngredients?.length ?? 0}
             </strong>
           </span>
-            {scan.importedIndexes?.length > 0 && (
-              <span className="text-success">{scan.importedIndexes.length} added to pantry</span>
+            {imported > 0 && (
+              <span className="text-success">{imported} added to pantry</span>
             )}
         </div>
       </div>

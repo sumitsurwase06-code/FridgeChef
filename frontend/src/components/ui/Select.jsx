@@ -1,22 +1,26 @@
+import { useId } from 'react';
 /**
  * Reusable dark-surface select input.
  */
-export function Select({ id, label, error, options = [], className = '', ...props }) {
+export function Select({ id: suppliedId, label, error, options = [], className = '', ...props }) {
+  const generatedId = useId();
+  const id = suppliedId || generatedId;
+  const description = error;
   return (
     <div className="flex flex-col gap-1.5">
       {label && (
         <label
           htmlFor={id}
-          className="text-xs font-medium uppercase tracking-wider text-text-secondary"
+          className="ui-label"
         >
           {label}
         </label>
       )}
       <select
         id={id}
-        className={`min-h-[44px] w-full rounded-xl border bg-surface-primary px-4 py-2.5 text-sm text-text-primary transition-colors focus:border-accent-primary focus:outline-none ${
-          error ? 'border-error' : 'border-border-primary'
-        } ${className}`}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={description ? id + "-message" : undefined}
+        className={`ui-field ${className}`}
         {...props}
       >
         {options.map((opt) => (
@@ -26,7 +30,7 @@ export function Select({ id, label, error, options = [], className = '', ...prop
         ))}
       </select>
       {error && (
-        <p className="text-xs text-error" role="alert">
+        <p id={id + "-message"} className="text-xs text-error" role="alert">
           {error}
         </p>
       )}

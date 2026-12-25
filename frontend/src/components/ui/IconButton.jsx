@@ -12,7 +12,7 @@ export function IconButton({
     <button
       type={type}
       aria-label={label}
-      className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-border-primary bg-surface-primary text-text-primary transition-colors hover:border-accent-primary/60 hover:bg-surface-elevated ${className}`}
+      className={`ui-icon ${className}`}
       {...props}
     >
       <Icon className="h-5 w-5" aria-hidden="true" />

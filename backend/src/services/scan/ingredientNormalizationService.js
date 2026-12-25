@@ -1,4 +1,5 @@
-const INGREDIENT_ALIASES = new Map([
+import { directory } from '../ingredientDirectory.js';
+export const INGREDIENT_ALIASES = new Map([
   ['tomatoes', 'Tomato'],
   ['tomato', 'Tomato'],
   ['tamatar', 'Tomato'],
@@ -142,7 +143,7 @@ export function normalizeIngredientName(rawName) {
   }
 
   const lower = cleaned.toLowerCase();
-  const mapped = INGREDIENT_ALIASES.get(lower);
+  const mapped = directory()?.aliases.get(lower) ?? INGREDIENT_ALIASES.get(lower);
 
   if (mapped) {
     return {
@@ -175,6 +176,7 @@ export function normalizeIngredientList(items = []) {
 
     const candidate = {
       ...item,
+      category: directory()?.entries.get(normalizedName)?.category ?? item.category,
       name,
       normalizedName,
     };

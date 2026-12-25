@@ -1,3 +1,4 @@
+import { isChunkFailure } from '../../routes/lazyView';
 import { Component } from 'react';
 import { AlertTriangle, RotateCcw } from 'lucide-react';
 import { Button } from '../ui/Button';
@@ -5,13 +6,13 @@ import { Button } from '../ui/Button';
 export class ErrorBoundary extends Component {
   constructor(props) {
     super(props);
-    this.state = { hasError: false, errorMessage: '' };
+    this.state = { hasError: false, loadFailed: false };
   }
 
   static getDerivedStateFromError(error) {
     return {
       hasError: true,
-      errorMessage: error?.message || 'An unexpected rendering error occurred.',
+      loadFailed: isChunkFailure(error),
     };
   }
 
@@ -20,7 +21,8 @@ export class ErrorBoundary extends Component {
   }
 
   handleReset = () => {
-    this.setState({ hasError: false, errorMessage: '' });
+    if (this.state.loadFailed) return window.location.reload();
+    this.setState({ hasError: false, loadFailed: false });
   };
 
   render() {
@@ -34,12 +36,12 @@ export class ErrorBoundary extends Component {
             <h1 className="font-display text-2xl font-bold text-text-primary">
               Something went wrong<span className="text-accent-primary">.</span>
             </h1>
-            <p className="mt-3 text-sm text-text-secondary">
-              {this.state.errorMessage}
+            <p role="alert" className="mt-3 text-sm text-text-secondary">
+              {this.state.loadFailed ? 'This page could not download. Check your connection, then reload to get the latest version.' : 'We could not display this page. Please try again.'}
             </p>
             <div className="mt-6 flex justify-center">
               <Button variant="primary" icon={RotateCcw} onClick={this.handleReset}>
-                Try Again
+                {this.state.loadFailed ? 'Reload page' : 'Try Again'}
               </Button>
             </div>
           </div>

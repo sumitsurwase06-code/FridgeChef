@@ -35,6 +35,24 @@ describe('FridgeChef AI Backend API (Phase 1)', () => {
     vi.restoreAllMocks();
   });
 
+  it('keeps liveness available and rejects writes before buffering during downtime', async () => {
+    vi.spyOn(databaseConfig, 'databaseUnavailable').mockReturnValue(true);
+    await request(app).get('/api/v1/health').expect(200);
+    const res = await request(app).post('/api/v1/pantry').send({}).expect(503);
+    expect(res.headers['retry-after']).toBe('5');
+    expect(res.body.error).toMatchObject({ code: 'DATABASE_UNAVAILABLE', requestId: res.headers['x-request-id'] });
+  });
+
+  it.each(['logout', 'logout-all'])('clears the cookie for %s during downtime only after CSRF validation', async path => {
+    vi.spyOn(databaseConfig, 'databaseUnavailable').mockReturnValue(true);
+    const post = () => request(app).post('/api/v1/auth/' + path);
+    const denied = await post().expect(403);
+    expect(denied.headers['set-cookie']).toBeUndefined();
+    const response = await post().set('X-FridgeChef-CSRF', '1').expect(503);
+    expect(response.headers['set-cookie'][0]).toMatch(/Expires=Thu, 01 Jan 1970/);
+    expect(response.body.error.code).toBe('DATABASE_UNAVAILABLE');
+  });
+
   describe('GET /api/v1', () => {
     it('returns application metadata in standardized success format', async () => {
       const res = await request(app).get('/api/v1');

@@ -1,7 +1,7 @@
 export const PANTRY_STORAGE_LOCATIONS = Object.freeze([
   'refrigerator', 'freezer', 'pantry', 'countertop', 'other',
 ]);
-export const PANTRY_SOURCES = Object.freeze(['manual', 'scan']);
+export const PANTRY_SOURCES = Object.freeze(['manual', 'scan', 'shopping']);
 export const WASTE_REASONS = Object.freeze(['expired', 'spoiled', 'surplus', 'damaged', 'other']);
 export const PANTRY_LIMITS = Object.freeze({
   MAX_NAME_LENGTH: 80,

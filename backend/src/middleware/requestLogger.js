@@ -7,6 +7,7 @@ morgan.token('request-id', (req) => req.requestId || '-');
  */
 morgan.token('safe-url', (req) => {
   const url = req.originalUrl || req.url || '';
+  if (/\/(chef|admin)\//i.test(url.split('?')[0])) return url.split('?')[0];
   return url.replace(/(token|key|secret|password|auth)=([^&]+)/gi, '$1=[REDACTED]');
 });
 

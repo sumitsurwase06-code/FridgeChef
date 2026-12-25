@@ -1,4 +1,3 @@
-import { motion, useReducedMotion } from 'framer-motion';
 
 /**
  * Original futuristic culinary hero composition:
@@ -8,27 +7,14 @@ import { motion, useReducedMotion } from 'framer-motion';
  * - Respects prefers-reduced-motion
  */
 export function HeroArtwork() {
-  const prefersReducedMotion = useReducedMotion();
-
-  const floatAnimation = (yOffset, duration, delay = 0) =>
-    prefersReducedMotion
-      ? {}
-      : {
-          animate: { y: [0, yOffset, 0] },
-          transition: {
-            duration,
-            repeat: Infinity,
-            ease: 'easeInOut',
-            delay,
-          },
-        };
+  const floatAnimation = (offset, duration, delay) => ({
+    className: 'hero-float',
+    style: { '--lift': offset + 'px', '--speed': duration + 's', '--delay': delay + 's' },
+  });
 
   return (
-    <motion.div
-      initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.94 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-      className="relative mx-auto flex aspect-square w-full max-w-[340px] sm:max-w-[420px] lg:max-w-[490px] items-center justify-center select-none"
+    <div
+      className="hero-enter relative mx-auto flex aspect-square w-full max-w-[340px] sm:max-w-[420px] lg:max-w-[490px] items-center justify-center select-none"
       aria-label="Futuristic culinary composition featuring a metallic chef's pan and levitating fresh ingredients against an electric yellow circular backdrop"
       role="img"
     >
@@ -145,7 +131,7 @@ export function HeroArtwork() {
         />
 
         {/* Aromatic Steam Curves */}
-        <motion.g
+        <g
           {...floatAnimation(-8, 4.2, 0.2)}
           opacity="0.7"
         >
@@ -170,43 +156,43 @@ export function HeroArtwork() {
             strokeWidth="2.5"
             strokeLinecap="round"
           />
-        </motion.g>
+        </g>
 
         {/* Levitating Cherry Tomato 1 (Main, Left-Center) */}
-        <motion.g {...floatAnimation(-10, 3.6, 0)}>
+        <g {...floatAnimation(-10, 3.6, 0)}>
           <circle cx="176" cy="176" r="30" fill="url(#tomatoGrad)" />
           <ellipse cx="166" cy="164" rx="8" ry="5" transform="rotate(-25 166 164)" fill="#FFFFFF" fillOpacity="0.38" />
           {/* Tomato stem */}
           <path d="M176 146 L172 138 M176 146 L183 140 M176 146 L168 148 M176 146 L184 148" stroke="#166534" strokeWidth="3" strokeLinecap="round" />
-        </motion.g>
+        </g>
 
         {/* Levitating Cherry Tomato 2 (Smaller, Right) */}
-        <motion.g {...floatAnimation(-7, 3.1, 0.6)}>
+        <g {...floatAnimation(-7, 3.1, 0.6)}>
           <circle cx="322" cy="196" r="21" fill="url(#tomatoGrad)" />
           <ellipse cx="315" cy="188" rx="5.5" ry="3.5" transform="rotate(-25 315 188)" fill="#FFFFFF" fillOpacity="0.35" />
           <path d="M322 175 L319 169 M322 175 L327 171" stroke="#166534" strokeWidth="2.5" strokeLinecap="round" />
-        </motion.g>
+        </g>
 
         {/* Levitating Basil Leaf 1 (Top Center) */}
-        <motion.g {...floatAnimation(-12, 4.0, 0.3)}>
+        <g {...floatAnimation(-12, 4.0, 0.3)}>
           <path
             d="M248 112 C272 118, 286 144, 272 166 C256 172, 232 154, 234 128 C236 120, 242 114, 248 112 Z"
             fill="url(#basilGrad)"
           />
           <path d="M248 116 C256 134, 264 150, 270 163" stroke="#86EFAC" strokeOpacity="0.65" strokeWidth="1.8" strokeLinecap="round" />
-        </motion.g>
+        </g>
 
         {/* Levitating Basil Leaf 2 (Lower Left) */}
-        <motion.g {...floatAnimation(-8, 3.8, 0.9)}>
+        <g {...floatAnimation(-8, 3.8, 0.9)}>
           <path
             d="M126 238 C144 226, 166 232, 174 252 C160 264, 138 262, 126 238 Z"
             fill="url(#basilGrad)"
           />
           <path d="M130 239 C145 244, 158 248, 170 251" stroke="#86EFAC" strokeOpacity="0.6" strokeWidth="1.5" strokeLinecap="round" />
-        </motion.g>
+        </g>
 
         {/* Levitating Bell Pepper Ring */}
-        <motion.g {...floatAnimation(-9, 3.4, 0.4)}>
+        <g {...floatAnimation(-9, 3.4, 0.4)}>
           <path
             d="M262 204 C280 198, 296 208, 298 224 C300 242, 284 256, 266 254 C248 252, 240 236, 244 220 C246 210, 254 206, 262 204 Z"
             stroke="url(#pepperGrad)"
@@ -214,16 +200,16 @@ export function HeroArtwork() {
             fill="none"
           />
           <circle cx="270" cy="228" r="14" stroke="#0D0D12" strokeOpacity="0.12" strokeWidth="2" />
-        </motion.g>
+        </g>
 
         {/* Garlic Clove / Culinary Accent */}
-        <motion.g {...floatAnimation(-6, 3.5, 0.7)}>
+        <g {...floatAnimation(-6, 3.5, 0.7)}>
           <path
             d="M214 232 C222 220, 238 224, 240 240 C242 252, 226 258, 214 252 C208 248, 208 238, 214 232 Z"
             fill="#F4F4F5"
           />
           <path d="M222 226 C224 236, 224 246, 222 254" stroke="#D4D4D8" strokeWidth="1.5" strokeLinecap="round" />
-        </motion.g>
+        </g>
 
         {/* Cracked Black Peppercorns & Spice Particles */}
         <circle cx="144" cy="142" r="4.5" fill="#18181F" />
@@ -234,6 +220,6 @@ export function HeroArtwork() {
         <circle cx="212" cy="134" r="3" fill="#FFFFFF" fillOpacity="0.85" />
         <circle cx="312" cy="264" r="2.5" fill="#FFFFFF" fillOpacity="0.7" />
       </svg>
-    </motion.div>
+    </div>
   );
 }

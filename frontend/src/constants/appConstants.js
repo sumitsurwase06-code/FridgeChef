@@ -5,7 +5,7 @@ export const APP_META = Object.freeze({
   SUB_TAGLINE: 'Scan. Discover. Cook.',
   HERO_HEADLINE: 'Cook Beyond Limits',
   HERO_DESCRIPTION:
-    'Scan your ingredients, discover personalized recipes and transform what you have into something extraordinary.',
+    'See what needs using first, find recipes that fit your pantry and follow each step from prep to plate.',
   VERSION: '1.0.0',
 });
 

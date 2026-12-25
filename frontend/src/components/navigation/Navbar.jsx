@@ -1,9 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, X, ChefHat } from 'lucide-react';
 import { APP_META, SECTION_IDS } from '../../constants/appConstants';
 import { useAuthStore } from '../../store/useAuthStore';
-import { Button } from '../ui/Button';
 import { MobileMenu } from './MobileMenu';
 
 const NAV_SECTIONS = [
@@ -14,6 +13,7 @@ const NAV_SECTIONS = [
 
 export function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const toggle = useRef(null);
   const location = useLocation();
   const navigate = useNavigate();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
@@ -21,13 +21,14 @@ export function Navbar() {
 
   useEffect(() => {
     const handleKeyDown = (event) => {
-      if (event.key === 'Escape') {
+      if (mobileMenuOpen && event.key === 'Escape') {
+        toggle.current?.focus();
         setMobileMenuOpen(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  }, [mobileMenuOpen]);
 
   const navigateToSection = (sectionId) => {
     setMobileMenuOpen(false);
@@ -39,7 +40,8 @@ export function Navbar() {
 
     const el = document.getElementById(sectionId);
     if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
+      el.focus({ preventScroll: true });
+      el.scrollIntoView();
     }
   };
 
@@ -82,9 +84,7 @@ export function Navbar() {
           ))}
 
           {isAuthenticated ? (
-            <Link to={user?.onboardingCompleted ? '/app' : '/onboarding'}>
-              <Button variant="primary">Dashboard</Button>
-            </Link>
+            <Link to={user?.onboardingCompleted ? '/app' : '/onboarding'} className="ui-button ui-primary px-6">Dashboard</Link>
           ) : (
             <>
               <Link
@@ -98,9 +98,7 @@ export function Navbar() {
                 Login
               </Link>
 
-              <Link to="/register">
-                <Button variant="primary">Get Started</Button>
-              </Link>
+              <Link to="/register" className="ui-button ui-primary px-6">Get Started</Link>
             </>
           )}
         </div>
@@ -110,8 +108,9 @@ export function Navbar() {
           type="button"
           onClick={() => setMobileMenuOpen((prev) => !prev)}
           className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-border-primary bg-surface-primary text-text-primary transition-colors hover:border-accent-primary/60 md:hidden"
+          ref={toggle}
           aria-expanded={mobileMenuOpen}
-          aria-controls="mobile-navigation-menu"
+          aria-controls={mobileMenuOpen ? "mobile-navigation-menu" : undefined}
           aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
         >
           {mobileMenuOpen ? (

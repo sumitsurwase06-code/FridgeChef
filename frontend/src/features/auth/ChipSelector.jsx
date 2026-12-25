@@ -74,22 +74,22 @@ export function ChipSelector({
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
           maxLength={60}
-          className="min-h-[44px] flex-1 rounded-xl border border-border-primary bg-surface-primary px-4 py-2.5 text-sm text-text-primary placeholder:text-text-secondary/60 focus:border-accent-primary focus:outline-none"
+          className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-border-primary bg-surface-primary px-4 py-2.5 text-sm text-text-primary placeholder:text-text-secondary focus:border-accent-primary focus:outline-none"
         />
         <button
           type="button"
           onClick={() => addItem(inputValue)}
           disabled={!inputValue.trim()}
           aria-label={`Add ${label || 'item'}`}
-          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-border-primary bg-surface-elevated px-4 text-sm font-semibold text-text-primary transition-colors hover:border-accent-primary/60 disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex min-h-[44px] min-w-11 shrink-0 justify-center max-sm:px-2 items-center gap-1.5 rounded-xl border border-border-primary bg-surface-elevated px-4 text-sm font-semibold text-text-primary transition-colors hover:border-accent-primary/60 disabled:cursor-not-allowed disabled:opacity-40"
         >
           <Plus className="h-4 w-4 text-accent-primary" aria-hidden="true" />
-          <span>Add</span>
+          <span className="max-sm:sr-only">Add</span>
         </button>
       </div>
 
       {selected.length > 0 && (
-        <div className="flex flex-wrap gap-2" aria-label={`Selected ${label || 'items'}`}>
+        <div role="group" className="flex flex-wrap gap-2" aria-label={`Selected ${label || 'items'}`}>
           {selected.map((item) => (
             <span
               key={item}

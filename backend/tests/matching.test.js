@@ -1,7 +1,15 @@
 import { expect, it } from 'vitest';
-import { indexPantry, matchIngredients } from '../src/services/recipe/ingredientMatcher.js';
+import { indexPantry, matchIngredients, shoppingShortfalls } from '../src/services/recipe/ingredientMatcher.js';
 
 const row = (name, quantity, unit, optional = false) => ({ name, quantity, unit, optional });
+
+it('allocates stock to required rows first and preserves selection order and units', () => {
+  const stock = indexPantry([row('Tomato', 0.2, 'kg'), row('Milk', 0.24, 'l')]);
+  expect(shoppingShortfalls([
+    row('Tamatar', 100, 'g', true), row('Tomato', 150, 'g'), row('Tomato', 2, 'piece'),
+    row('Milk', 1, 'cup'), row('Milk', 1, 'tbsp'),
+  ], stock)).toEqual([50, 0, 2, 0, 1]);
+});
 
 it('combines aliases and reserves required amounts before optional amounts', () => {
   const stock = indexPantry([row('Tomato', 0.1, 'kg'), row('Tamatar', 200, 'g')]);

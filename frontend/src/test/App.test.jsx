@@ -44,7 +44,9 @@ describe('FridgeChef AI Frontend (Phase 3)', () => {
       'true'
     );
 
+    expect(document.querySelector('a button, button a')).toBeNull();
     fireEvent.keyDown(window, { key: 'Escape' });
+    expect(toggle).toHaveFocus();
     expect(screen.getByRole('button', { name: /Open navigation menu/i })).toHaveAttribute(
       'aria-expanded',
       'false'
@@ -55,11 +57,10 @@ describe('FridgeChef AI Frontend (Phase 3)', () => {
     window.history.pushState({}, '', '/recipes/paneer-bhurji');
     render(<App />);
 
-    await waitFor(() => {
-      expect(screen.getByText('Paneer Bhurji')).toBeInTheDocument();
-      expect(screen.getByText(/Illustrative Recipe Preview:/i)).toBeInTheDocument();
-      expect(screen.getByText('Sample Ingredients')).toBeInTheDocument();
-    });
+    // Wait for the lazy route to finish loading under parallel test runs.
+    expect(await screen.findByText('Paneer Bhurji', {}, { timeout: 4000 })).toBeInTheDocument();
+    expect(screen.getByText(/Illustrative Recipe Preview:/i)).toBeInTheDocument();
+    expect(screen.getByText('Sample Ingredients')).toBeInTheDocument();
   });
 
   it('validates login form, toggles password visibility, and redirects to /app on success', async () => {
@@ -214,7 +215,7 @@ describe('FridgeChef AI Frontend (Phase 3)', () => {
 
     await waitFor(() => {
       expect(screen.getByText(/Page Not Found/i)).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /Back to Home/i })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /Back to Home/i })).toBeInTheDocument();
     });
   });
 });

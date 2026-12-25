@@ -1,10 +1,7 @@
-import { motion, useReducedMotion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { Button } from '../../../components/ui/Button';
 
 export function ScanProgress({ previewUrl, onCancel }) {
-  const prefersReducedMotion = useReducedMotion();
-
   return (
     <div
       role="status"
@@ -27,23 +24,13 @@ export function ScanProgress({ previewUrl, onCancel }) {
         <span className="pointer-events-none absolute bottom-4 right-4 h-6 w-6 rounded-br-lg border-b-2 border-r-2 border-accent-primary" />
 
         {/* Subtle yellow scanning line */}
-        {!prefersReducedMotion && (
-          <motion.div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 h-0.5 bg-accent-primary shadow-[0_0_16px_rgba(255,214,0,0.8)]"
-            initial={{ top: '8%' }}
-            animate={{ top: ['8%', '92%', '8%'] }}
-            transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
-          />
-        )}
+        <div className="scan-beam pointer-events-none absolute inset-x-0 inset-y-[8%]" aria-hidden="true" />
       </div>
 
       {/* Indeterminate progress bar */}
       <div className="h-1 w-full overflow-hidden bg-bg-primary">
-        <motion.div
-          className="h-full w-1/3 bg-accent-primary"
-          animate={prefersReducedMotion ? undefined : { x: ['-100%', '300%'] }}
-          transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
+        <div
+          className="scan-meter h-full w-1/3 bg-accent-primary"
         />
       </div>
 

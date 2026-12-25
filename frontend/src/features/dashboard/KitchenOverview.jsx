@@ -76,11 +76,12 @@ export function KitchenOverview({ firstName }) {
           <h2 className="break-words font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
             Welcome back, {firstName}<span className="text-accent-primary">.</span>
           </h2>
-          <button onClick={refresh} disabled={refreshing} aria-label="Refresh dashboard"
+          <button onClick={refresh} disabled={refreshing} aria-label="Refresh dashboard" aria-describedby="dashboard-time"
             className="mt-1 flex min-h-9 items-center gap-2 text-xs text-text-secondary hover:text-accent-primary">
             <RefreshCw aria-hidden size={14} className={refreshing ? 'motion-safe:animate-spin' : ''} />
-            {refreshing ? 'Updating…' : data ? 'Updated ' + clock.format(new Date(data.updatedAt)) + ' IST' : 'Refresh'}
+            Refresh
           </button>
+          <span id="dashboard-time" className="text-xs text-text-secondary" role="status">{refreshing ? 'Updating…' : data ? 'Updated ' + clock.format(new Date(data.updatedAt)) + ' IST' : ''}</span>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button icon={Plus} onClick={() => setAdding(true)}>Add ingredient</Button>

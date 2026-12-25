@@ -34,10 +34,18 @@ export function LoginPage() {
     }
 
     setErrors(nextErrors);
-    if (Object.keys(nextErrors).length > 0) return;
+    if (Object.keys(nextErrors).length > 0) {
+      const form = e.currentTarget;
+      window.requestAnimationFrame(() => form.querySelector('[aria-invalid="true"]')?.focus());
+      return;
+    }
 
     try {
       const user = await login({ email: email.trim(), password });
+      if (user.role === 'admin' && location.state?.from?.pathname === '/admin') {
+        navigate('/admin', { replace: true });
+        return;
+      }
       if (!user.onboardingCompleted) {
         navigate('/onboarding', { replace: true });
         return;
@@ -123,7 +131,7 @@ export function LoginPage() {
             Don&apos;t have an account?{' '}
             <Link
               to="/register"
-              className="font-semibold text-accent-primary hover:text-accent-hover"
+              className="inline-flex min-h-11 items-center font-semibold text-accent-primary hover:text-accent-hover"
             >
               Create one
             </Link>

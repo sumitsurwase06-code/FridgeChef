@@ -49,7 +49,11 @@ export function RegisterPage() {
     }
 
     setErrors(nextErrors);
-    if (Object.keys(nextErrors).length > 0) return;
+    if (Object.keys(nextErrors).length > 0) {
+      const form = e.currentTarget;
+      window.requestAnimationFrame(() => form.querySelector('[aria-invalid="true"]')?.focus());
+      return;
+    }
 
     try {
       await register({
@@ -163,7 +167,7 @@ export function RegisterPage() {
 
           <p className="mt-6 text-center text-sm text-text-secondary">
             Already have an account?{' '}
-            <Link to="/login" className="font-semibold text-accent-primary hover:text-accent-hover">
+            <Link to="/login" className="inline-flex min-h-11 items-center font-semibold text-accent-primary hover:text-accent-hover">
               Sign in
             </Link>
           </p>

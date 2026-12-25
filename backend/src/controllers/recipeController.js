@@ -1,11 +1,27 @@
+import { auditAdmin } from '../models/AdminEvent.js';
 import * as recipes from '../services/recipe/recipeService.js';
 import * as activity from '../services/recipe/activityService.js';
-import { listHistory } from '../services/recipe/matchingService.js';
+import { listHistory, publishedRecipe } from '../services/recipe/matchingService.js';
+import { nutritionFor } from '../services/nutrition/calculator.js';
+import { getTargets } from '../models/NutritionGoal.js';
 import { getCompatibility, getRecipeMatch, listRecipeMatches, listRecommendations, listSaved } from '../services/recipe/matchingService.js';
 import { HTTP_STATUS } from '../constants/httpStatus.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 
 const handler = action => (req, res, next) => action(req, res).catch(next);
+
+export const nutrition = handler(async (req, res) => {
+  const { recipeId } = req.params;
+  const recipe = await publishedRecipe(recipeId);
+  const { servings = recipe.servings, includeOptional } = req.query;
+  const ingredients = recipe.ingredients.filter(row => includeOptional || !row.optional)
+    .map(row => ({ ...row, quantity: row.quantity * servings / recipe.servings }));
+  const [nutrition, dailyTargets] = await Promise.all([
+    nutritionFor(ingredients, servings), getTargets(req.user.id),
+  ]);
+  res.set('Cache-Control', 'private, no-store');
+  sendSuccess(res, { recipeId, includeOptional, dailyTargets, ...nutrition });
+});
 
 export const history = handler(async (req, res) => {
   sendSuccess(res, await listHistory(req.user.id, req.query));
@@ -63,15 +79,24 @@ export const get = handler(async (req, res) => {
 });
 
 export const create = handler(async (req, res) => {
-  const recipe = await recipes.createRecipe(req.user.id, req.body);
+  const recipe = await recipes.createRecipe(req.user.id, req.body, req.file);
+  await auditAdmin(req.user.id, 'recipe-create', 'allowed', recipe.id);
   sendSuccess(res, { recipe }, HTTP_STATUS.CREATED);
 });
 
 export const update = handler(async (req, res) => {
-  sendSuccess(res, { recipe: await recipes.updateRecipe(req.params.recipeId, req.body) });
+  const recipe = await recipes.updateRecipe(req.params.recipeId, req.body, req.file);
+  await auditAdmin(req.user.id, 'recipe-update', 'allowed', recipe.id);
+  sendSuccess(res, { recipe });
 });
 
 export const remove = handler(async (req, res) => {
   await recipes.deleteRecipe(req.params.recipeId);
+  await auditAdmin(req.user.id, 'recipe-delete', 'allowed', req.params.recipeId);
   res.status(HTTP_STATUS.NO_CONTENT).end();
+});
+
+export const report = handler(async (req, res) => {
+  await activity.reportReview(req.user.id, req.params.recipeId, req.params.reviewId, req.body);
+  res.status(204).end();
 });

@@ -1,9 +1,9 @@
 import { Link } from 'react-router-dom';
-import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowUpRight, Clock } from 'lucide-react';
-import { lazy, Suspense } from 'react';
+import { lazyView } from '../../routes/lazyView';
+import { Suspense } from 'react';
 
-const RecipePhoto = lazy(() => import('../../features/recipes/RecipePhoto')
+const RecipePhoto = lazyView(() => import('../../features/recipes/RecipePhoto')
   .then(module => ({ default: module.RecipePhoto })));
 
 /**
@@ -12,13 +12,9 @@ const RecipePhoto = lazy(() => import('../../features/recipes/RecipePhoto')
  * cuisine/dietary category, and View Recipe link. No fabricated AI metrics.
  */
 export function RecipeCard({ recipe }) {
-  const prefersReducedMotion = useReducedMotion();
-
   return (
-    <motion.article
-      whileHover={prefersReducedMotion ? undefined : { y: -4 }}
-      transition={{ duration: 0.2 }}
-      className="group flex flex-col overflow-hidden rounded-card-lg border border-border-primary bg-surface-primary transition-colors hover:border-accent-primary/45"
+    <article
+      className="preview-card group flex flex-col overflow-hidden rounded-card-lg border border-border-primary bg-surface-primary transition-colors hover:border-accent-primary/45"
     >
       {/* Studio-Inspired Culinary Visual Header */}
       <div className="relative aspect-[16/10] overflow-hidden bg-bg-secondary">
@@ -57,6 +53,6 @@ export function RecipeCard({ recipe }) {
           </Link>
         </div>
       </div>
-    </motion.article>
+    </article>
   );
 }

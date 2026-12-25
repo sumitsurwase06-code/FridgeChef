@@ -1,3 +1,4 @@
+import { ConnectionNotice } from './components/common/RequestState';
 import { useEffect } from 'react';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { AppRouter } from './routes/AppRouter';
@@ -12,6 +13,7 @@ export default function App() {
 
   return (
     <ErrorBoundary>
+      <ConnectionNotice />
       <AppRouter />
     </ErrorBoundary>
   );

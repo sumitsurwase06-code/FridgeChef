@@ -19,7 +19,7 @@ html:has(.recipe-dialog[open]) { overflow: hidden; }
 }
 .recipe-dialog[open] { display: flex; flex-direction: column; }
 .recipe-dialog::backdrop { background: #030309bf; backdrop-filter: blur(6px); }
-.recipe-dialog button { display: inline-flex; justify-content: center; align-items: center; gap: 7px; font-weight: 600; min-height: 40px; }
+.recipe-dialog button { display: inline-flex; justify-content: center; align-items: center; gap: 7px; font-weight: 600; min-height: 44px; }
 .recipe-dialog button:disabled { opacity: .4; cursor: default; }
 .recipe-dialog button:hover:not(:disabled) { background: #ffffff10; color: white; }
 .recipe-dialog header, .recipe-dialog footer, .rd-tools, .rd-row, .rd-warning summary, .rd-counter {
@@ -44,7 +44,7 @@ html:has(.recipe-dialog[open]) { overflow: hidden; }
 .recipe-dialog header span { display: flex; align-items: center; gap: 6px; color: #c0c0cb; font-size: 13px; text-transform: capitalize; }
 .recipe-dialog header button + button { margin-left: 0; }
 .recipe-dialog header > div { min-width: 0; }
-.recipe-dialog header button { flex: 0 0 40px; background: #101015de; border-radius: 50%; margin-left: auto; align-self: flex-start; }
+.recipe-dialog header button { flex: 0 0 44px; background: #101015de; border-radius: 50%; margin-left: auto; align-self: flex-start; }
 .recipe-dialog header button:hover:not(:disabled) { background: #292932; }
 .rd-nav { display: flex; padding: 0 var(--pad); border-bottom: 1px solid var(--border-primary); }
 .rd-nav button { color: #b7b7c3; flex: auto; border-bottom: 2px solid transparent; padding: 9px 0; font-size: 14px; }
@@ -62,7 +62,7 @@ html:has(.recipe-dialog[open]) { overflow: hidden; }
 .rd-tools h3 { font-size: 17px; font-weight: 650; }
 .rd-tools p, .rd-row small, .recipe-dialog footer > div { color: #b6b6c2; font-size: 13px; }
 .rd-counter { gap: 4px; background: #22222b; border-radius: 13px; font-weight: 700; }
-.rd-counter button { width: 40px; color: var(--gold); border-radius: inherit; }
+.rd-counter button { width: 44px; color: var(--gold); border-radius: inherit; }
 .rd-row { position: relative; padding: 13px 4px; border-top: 1px solid #ffffff10; }
 label.rd-row { cursor: pointer; }
 label.rd-row:hover { background: #ffffff05; }

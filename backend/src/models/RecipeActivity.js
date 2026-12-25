@@ -15,6 +15,10 @@ history.index({ recipeId: 1 });
 
 const review = new mongoose.Schema({
   ...owner,
+  hidden: { type: Boolean, default: false },
+  revision: { type: Number, default: 0 },
+  reports: [{ _id: false, reporter: { type: mongoose.Schema.Types.ObjectId, required: true },
+    reason: { type: String, required: true }, at: { type: Date, default: Date.now } }],
   rating: { type: Number, min: 1, max: 5, required: true, validate: Number.isInteger },
   comment: { type: String, trim: true, maxlength: 1000, default: '' },
 }, { timestamps: true });

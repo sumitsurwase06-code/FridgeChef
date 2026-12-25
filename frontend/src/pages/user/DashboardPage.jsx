@@ -1,9 +1,49 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { loadCooking } from '../../services/cooking';
+import { RecipePhoto } from '../../features/recipes/RecipePhoto';
 import { Link } from 'react-router-dom';
 import { Clock, Users, Utensils } from 'lucide-react';
 import { AppLayout } from '../../layouts/AppLayout';
 import { useAuthStore } from '../../store/useAuthStore';
 import { KitchenOverview } from '../../features/dashboard/KitchenOverview';
+
+function CurrentCooking() {
+  const [session, setSession] = useState(null);
+  useEffect(() => {
+    let controller;
+    function refresh() {
+      if (window.document.hidden) return;
+      controller?.abort();
+      controller = new window.AbortController();
+      const { signal } = controller;
+      loadCooking(undefined, signal).then(value => {
+        if (!signal.aborted) setSession(value);
+      }).catch(() => { if (!signal.aborted) setSession({ failed: true }); });
+    }
+    refresh();
+    window.addEventListener('online', refresh);
+    window.document.addEventListener('visibilitychange', refresh);
+    return () => {
+      controller?.abort();
+      window.removeEventListener('online', refresh);
+      window.document.removeEventListener('visibilitychange', refresh);
+    };
+  }, []);
+  if (!session) return null;
+  if (session.failed) return <Link className="text-accent-primary" to="/app/cooking">Check current cooking session</Link>;
+  return <section aria-label="Current cooking session" className="flex flex-wrap items-center gap-4 rounded-3xl border border-accent-primary/40 bg-bg-secondary p-5">
+    <div className="size-16 shrink-0 overflow-hidden rounded-2xl"><RecipePhoto thumbnail recipe={session} eager /></div>
+    <div className="min-w-0 flex-1 basis-40">
+      <p className="text-sm font-semibold text-accent-primary">{session.status === 'paused' ? 'Cooking paused' : 'Cooking in progress'}</p>
+      <h2 className="break-words text-xl font-bold">{session.title}</h2>
+      <p className="text-sm text-text-secondary">Step {session.step} of {session.steps.length} · {session.servings} {session.servings === 1 ? 'serving' : 'servings'}</p>
+      <div className="mt-2 h-1 rounded-full bg-border-primary">
+        <div className="h-full rounded-full bg-accent-primary" style={{ width: (100 * session.step / session.steps.length) + '%' }} />
+      </div>
+    </div>
+    <Link to={'/app/cooking/' + session.id} className="rounded-xl bg-accent-primary px-4 py-3 font-semibold text-black">Return to cooking</Link>
+  </section>;
+}
 
 export function DashboardPage() {
   const user = useAuthStore((s) => s.user);
@@ -21,11 +61,12 @@ export function DashboardPage() {
   return (
     <AppLayout title="Dashboard" activeItem="dashboard">
       <div className="space-y-8">
+        <CurrentCooking key={'cooking-' + user?.id} />
         <KitchenOverview key={user?.id} firstName={firstName} />
 
         {/* Preferences & Account Overview */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <section className="rounded-3xl border border-border-primary bg-bg-secondary p-6 lg:col-span-7">
+          <section className="ui-card p-6 lg:col-span-7">
             <div className="flex items-center justify-between gap-4">
               <h3 className="font-display text-lg font-bold text-text-primary">
                 Cooking Preferences Summary
@@ -117,7 +158,7 @@ export function DashboardPage() {
             )}
           </section>
 
-          <section className="rounded-3xl border border-border-primary bg-bg-secondary p-6 lg:col-span-5">
+          <section className="ui-card p-6 lg:col-span-5">
             <h3 className="font-display text-lg font-bold text-text-primary">
               <Link to="/app/profile" className="hover:text-accent-primary">Account Information</Link>
             </h3>

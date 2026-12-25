@@ -1,6 +1,34 @@
 import { useEffect, useState } from 'react';
 import { Star } from 'lucide-react';
-import { changeReview, getReviews } from '../../services/recipeService';
+import { changeReview, getReviews, reportReview, reportReasons } from '../../services/recipeService';
+
+function Report({ id, row }) {
+  const [open, setOpen] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState('');
+  async function submit(event) {
+    event.preventDefault();
+    setSending(true);
+    try {
+      await reportReview(id, row, event.currentTarget.elements.reason.value);
+      setSent(true);
+    } catch (err) {
+      setError(err.message || 'Could not send report.');
+    } finally { setSending(false); }
+  }
+  if (sent || row.reported) return <p className="mt-2 text-sm" role="status">Reported for review</p>;
+  if (!open) return <button className="mt-2 text-sm text-text-secondary underline" onClick={() => setOpen(true)}>Report review</button>;
+  return <form onSubmit={submit} className="mt-3 space-y-2 text-sm">
+    <label>Reason for reporting<select required name="reason" className="block w-full rounded-xl bg-bg-primary p-3">
+      <option value="">Choose a reason</option>
+      {Object.entries(reportReasons).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+    </select></label>
+    {error && <p role="alert">{error}</p>}
+    <button disabled={sending} className="mr-4 font-bold text-accent-primary">Send report</button>
+    <button disabled={sending} type="button" onClick={() => setOpen(false)}>Cancel</button>
+  </form>;
+}
 
 export function Reviews({ id, onChange }) {
   const [data, setData] = useState(null);
@@ -64,6 +92,7 @@ export function Reviews({ id, onChange }) {
     <h3 className="text-lg font-bold">{data.rating.count
       ? '★ ' + data.rating.average + ' / 5 · ' + data.rating.count + (data.rating.count === 1 ? ' rating' : ' ratings')
       : 'Be the first to rate this recipe'}</h3>
+    {data.mine?.hidden && <p role="status">A moderator has hidden your review and rating. Edits stay hidden until restored.</p>}
     <form className="space-y-2 rounded-2xl bg-surface-elevated p-4"
       onSubmit={event => { event.preventDefault(); submit(false); }}>
       <fieldset disabled={busy}>
@@ -76,7 +105,7 @@ export function Reviews({ id, onChange }) {
       <textarea className="w-full resize-y rounded-xl bg-bg-primary p-3 text-sm" rows={3}
         aria-label="Your review" placeholder="What worked well? What would you change? (optional)"
         maxLength={1000} disabled={busy} value={comment} onChange={event => setComment(event.target.value)} />
-      <p className="text-xs text-text-secondary">Shared with signed-in cooks without your name. {comment.length}/1000</p>
+      <p className="text-xs text-text-secondary">{data.mine?.hidden ? 'Hidden from other cooks.' : 'Shared with signed-in cooks without your name.'} {comment.length}/1000</p>
       <div className="flex flex-wrap gap-3">
         <button className="rounded-xl bg-accent-primary px-4 text-sm text-black" disabled={busy || !rating}>
           {data.mine ? 'Update rating' : 'Post rating'}
@@ -86,12 +115,13 @@ export function Reviews({ id, onChange }) {
       </div>
       <p role="status" className="text-sm">{message}</p>
     </form>
-    {data.reviews.map((row, i) => <div key={i} className="border-t border-border-primary pt-3">
+    {data.reviews.map(row => <div key={row.id} className="border-t border-border-primary pt-3">
       <div className="flex items-center justify-between text-sm">
         <span className="text-accent-primary">★ {row.rating}/5 · {row.own ? 'You' : 'Community cook'}</span>
         <time className="text-text-secondary" dateTime={row.updatedAt}>{new Date(row.updatedAt).toLocaleDateString()}</time>
       </div>
-      {row.comment && <p className="mt-2 whitespace-pre-wrap">{row.comment}</p>}
+      {row.comment && <p className="mt-2 whitespace-pre-wrap break-words">{row.comment}</p>}
+      {!row.own && <Report id={id} row={row} />}
     </div>)}
     {data.totalPages > 1 && <div className="flex items-center justify-between text-sm">
       <button disabled={busy || data.page <= 1} onClick={() => turnPage(data.page - 1)}>Previous</button>

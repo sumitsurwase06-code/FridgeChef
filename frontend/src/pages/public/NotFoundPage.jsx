@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
-import { Button } from '../../components/ui/Button';
 
 export function NotFoundPage() {
   return (
@@ -16,11 +15,7 @@ export function NotFoundPage() {
           The page you are looking for does not exist or has not been implemented yet.
         </p>
         <div className="mt-8 flex justify-center">
-          <Link to="/">
-            <Button variant="primary" icon={ArrowLeft}>
-              Back to Home
-            </Button>
-          </Link>
+          <Link to="/" className="ui-button ui-primary px-6"><ArrowLeft aria-hidden="true" /> Back to Home</Link>
         </div>
       </div>
     </section>

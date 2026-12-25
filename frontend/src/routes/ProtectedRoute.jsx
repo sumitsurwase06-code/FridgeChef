@@ -3,6 +3,7 @@ import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { useAuthStore } from '../store/useAuthStore';
 
 export function ProtectedRoute({
+  requireAdmin = false,
   requireOnboarding = false,
   requireOnboardingIncomplete = false,
 }) {
@@ -21,6 +22,10 @@ export function ProtectedRoute({
 
   if (!isAuthenticated) {
     return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  if (requireAdmin && user?.role !== 'admin') {
+    return <Navigate to="/app" replace />;
   }
 
   if (requireOnboarding && user && !user.onboardingCompleted) {

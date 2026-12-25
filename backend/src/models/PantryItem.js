@@ -63,6 +63,9 @@ schema.index({ userId: 1, createdAt: -1, _id: -1 });
 schema.index({ userId: 1, normalizedName: 1 });
 schema.index({ userId: 1, expiryDate: 1, _id: 1 });
 schema.index({ userId: 1, category: 1 });
+schema.index({ userId: 1, 'waste.recordedAt': 1 }, {
+  partialFilterExpression: { 'waste.recordedAt': { $exists: true } },
+});
 schema.index({ importKeys: 1 }, { unique: true, sparse: true });
 
 export const PantryItem = mongoose.models.PantryItem || mongoose.model('PantryItem', schema);

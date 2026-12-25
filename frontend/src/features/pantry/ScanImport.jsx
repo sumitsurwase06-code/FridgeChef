@@ -116,7 +116,7 @@ export function ScanImport({ scan }) {
 
   if (!ingredients.length) return null;
   return (
-    <section className="space-y-4 rounded-3xl border border-border-primary bg-bg-secondary p-4 sm:p-6">
+    <section className="space-y-4 ui-card p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-display text-lg font-bold">Pantry import</h2>

@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 for (const task of ['lint', 'test:backend', 'test:frontend', 'build', 'test:pantry']) {
   const result = spawnSync(process.execPath, [process.env.npm_execpath, 'run', task], {
     stdio: 'inherit',
-    env: { ...process.env, RECIPE_MONGO_TEST: '1', PANTRY_MONGO_TEST: '1', NUTRITION_MONGO_TEST: '1' },
+    env: { ...process.env, ACCOUNT_MONGO_TEST: '1', RECIPE_MONGO_TEST: '1', PANTRY_MONGO_TEST: '1', NUTRITION_MONGO_TEST: '1' },
   });
   if (result.error) throw result.error;
   if (result.status !== 0) process.exit(result.status ?? 1);

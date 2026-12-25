@@ -2,24 +2,53 @@
 @tailwind components;
 @tailwind utilities;
 
+.shopping-print { display: none; }
+@media print {
+  body:has(> .shopping-print) > :not(.shopping-print) { display: none !important; }
+  body:has(> .shopping-print) { background: white; overflow: visible; }
+  body > .shopping-print {
+    display: block;
+    font: 12pt/1.6 sans-serif;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: black;
+  }
+}
+
 :root {
-  --background-primary: #0D0D12;
-  --background-secondary: #131319;
-  --surface-primary: #18181F;
-  --surface-elevated: #202027;
+  color-scheme: dark;
+  --control-height: 2.75rem;
+  --background-primary-rgb: 13 13 18;
+  --background-primary: rgb(var(--background-primary-rgb));
+  --background-secondary-rgb: 19 19 25;
+  --background-secondary: rgb(var(--background-secondary-rgb));
+  --surface-primary-rgb: 24 24 31;
+  --surface-primary: rgb(var(--surface-primary-rgb));
+  --surface-elevated-rgb: 32 32 39;
+  --surface-elevated: rgb(var(--surface-elevated-rgb));
 
-  --accent-primary: #FFD600;
-  --accent-hover: #EBC400;
+  --accent-primary-rgb: 255 214 0;
+  --accent-primary: rgb(var(--accent-primary-rgb));
+  --accent-hover-rgb: 235 196 0;
+  --accent-hover: rgb(var(--accent-hover-rgb));
 
-  --text-primary: #FFFFFF;
-  --text-secondary: #A1A1AA;
-  --text-on-accent: #0D0D12;
+  --text-primary-rgb: 255 255 255;
+  --text-primary: rgb(var(--text-primary-rgb));
+  --text-secondary-rgb: 179 179 191;
+  --text-secondary: rgb(var(--text-secondary-rgb));
+  --text-on-accent-rgb: 13 13 18;
+  --text-on-accent: rgb(var(--text-on-accent-rgb));
 
-  --border-primary: #2C2C35;
+  --control-border: #787884;
+  --border-primary-rgb: 44 44 53;
+  --border-primary: rgb(var(--border-primary-rgb));
 
-  --success: #22C55E;
-  --error: #EF4444;
-  --warning: #F59E0B;
+  --success-rgb: 34 197 94;
+  --success: rgb(var(--success-rgb));
+  --error-rgb: 255 119 119;
+  --error: rgb(var(--error-rgb));
+  --warning-rgb: 245 158 11;
+  --warning: rgb(var(--warning-rgb));
 }
 
 @layer base {
@@ -60,10 +89,7 @@
     letter-spacing: -0.025em;
   }
 
-  :focus-visible {
-    outline: 2px solid var(--accent-primary);
-    outline-offset: 3px;
-  }
+
 }
 
 .hero-headline {
@@ -76,4 +102,151 @@
   font-size: clamp(1.875rem, 4vw, 3rem);
   line-height: 1.1;
   font-weight: 800;
+}
+
+@layer base {
+  h1 { @apply text-3xl font-extrabold leading-tight; }
+  h2 { @apply text-xl font-bold leading-snug; }
+  h3 { @apply text-lg font-bold leading-snug; }
+  .lucide { stroke-width: 1.85; flex-shrink: 0; }
+  input[type="checkbox"], input[type="radio"] { @apply accent-accent-primary; }
+}
+
+@layer components {
+  .ui-button, .ui-icon {
+    min-height: var(--control-height);
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 font-display text-sm font-bold leading-5 transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .ui-button > .lucide { @apply h-[18px] w-[18px]; }
+  .ui-primary {
+    @apply bg-accent-primary text-text-on-accent enabled:hover:bg-accent-hover;
+    box-shadow: 0 4px 14px rgb(var(--accent-primary-rgb) / 0.11);
+  }
+  .ui-secondary, .ui-icon {
+    @apply border border-border-primary bg-surface-primary text-text-primary enabled:hover:border-accent-primary/60;
+  }
+  .ui-icon { min-width: var(--control-height); @apply rounded-full p-0 enabled:hover:bg-surface-elevated; }
+  .ui-ghost { @apply text-text-secondary enabled:hover:bg-surface-elevated enabled:hover:text-text-primary; }
+  .ui-danger { @apply border border-error/50 bg-error/10 text-error enabled:hover:bg-error/20; }
+  .ui-card {
+    @apply min-w-0 rounded-card-lg border border-border-primary bg-bg-secondary;
+    box-shadow: inset 0 1px rgb(255 255 255 / 0.025), 0 6px 20px rgb(0 0 0 / 0.10);
+  }
+  .ui-panel { @apply p-5 sm:p-6; }
+  .ui-label { @apply text-sm font-medium text-text-primary; }
+  .ui-field {
+    min-height: var(--control-height);
+    @apply block w-full min-w-0 rounded-xl border border-border-primary bg-surface-primary px-3 py-2.5 text-base leading-6 text-text-primary transition-colors placeholder:text-text-secondary disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm;
+  }
+  .ui-field:focus { @apply border-accent-primary outline-none ring-2 ring-accent-primary/20; }
+  .ui-field[aria-invalid="true"] { @apply border-error ring-error/25; }
+  .ui-dialog {
+    @apply m-auto max-h-[90dvh] overflow-y-auto overscroll-contain rounded-card-lg border border-border-primary bg-bg-secondary text-text-primary shadow-2xl;
+    scrollbar-color: var(--border-primary) transparent;
+  }
+  .ui-dialog::backdrop { @apply bg-black/75 backdrop-blur-sm; }
+}
+
+/* Keep the document still while the native drawer owns focus. */
+html:has(.mobile-drawer[open]) { overflow: hidden; }
+.mobile-drawer {
+  position: fixed;
+  inset: 0 auto 0 0;
+  margin: 0;
+  padding: 0;
+  width: min(19rem, 90vw);
+  height: 100dvh;
+  max-height: none;
+  color: inherit;
+  background: var(--background-secondary);
+}
+.mobile-drawer::backdrop { background: rgb(0 0 0 / .68); backdrop-filter: blur(4px); }
+.mobile-drawer aside { width: 100%; padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+.mobile-drawer nav { overscroll-behavior: contain; }
+.mobile-drawer aside > a { margin-right: 2.5rem; }
+
+@media (max-width: 639px) {
+  .recipe-tabs > button { padding-inline: .375rem; font-size: .8125rem; }
+  .recipe-tabs > button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .planner a { display: inline-flex; align-items: center; min-height: 44px; }
+  main :where(button, summary, label:has(input[type="checkbox"])) {
+    min-height: 44px;
+    touch-action: manipulation;
+  }
+  main :where(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea) {
+    min-width: 0;
+    max-width: 100%;
+    font-size: 1rem;
+  }
+  main input[type="checkbox"]:not(.sr-only) {
+    min-width: 24px;
+    min-height: 24px;
+    vertical-align: middle;
+  }
+  main { overflow-wrap: anywhere; }
+  main :where(img, video, canvas) { max-width: 100%; }
+}
+
+/* A dark separation line keeps the focus ring visible on yellow actions. */
+:where(input:not([type="range"], [type="checkbox"], [type="radio"]), textarea, select):not(:focus):not([aria-invalid="true"]).border,
+.ui-field:not(:focus):not([aria-invalid="true"]) {
+  border-color: var(--control-border);
+}
+
+html:has(#root > div > header.sticky) { scroll-padding-top: 5.5rem; }
+:where(button, a, input, textarea, select, summary, [tabindex]) { scroll-margin-block: .5rem; }
+html body #root :focus-visible {
+  outline: 3px solid var(--accent-primary);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--background-primary);
+}
+html body #root :is(main, section, h1)[tabindex="-1"]:focus-visible {
+  outline-offset: -3px;
+}
+@media (forced-colors: active) {
+  html body #root :focus-visible { outline-color: Highlight; }
+  [aria-pressed="true"], [aria-current="page"] { border: 2px solid Highlight; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0s !important;
+    animation: none !important;
+  }
+}
+
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(12px); }
+}
+@keyframes hero-enter {
+  from { opacity: 0; transform: scale(.94); }
+}
+@keyframes float-food {
+  50% { transform: translateY(var(--lift)); }
+}
+@keyframes scan-photo {
+  to { transform: translateY(100%); }
+}
+@keyframes scan-progress {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-enter { animation: hero-enter .7s ease-out; }
+  .intro-enter { animation: rise-in .5s ease-out; }
+  .step-enter { animation: rise-in .2s ease-out; }
+  .hero-float { animation: float-food var(--speed) ease-in-out var(--delay) infinite; }
+  .ui-button, .preview-card { transition-property: transform, color, border-color, background-color; }
+  .ui-button:enabled:hover { transform: translateY(-1px); }
+  .ui-button:enabled:active { transform: scale(.98); }
+  .preview-card:hover { transform: translateY(-4px); }
+  .scan-meter { animation: scan-progress 1.5s ease-in-out infinite; }
+  .scan-beam { animation: scan-photo 1.2s ease-in-out infinite alternate; }
+  .scan-beam::before {
+    content: "";
+    display: block;
+    height: 2px;
+    background: var(--accent-primary);
+    box-shadow: 0 0 16px var(--accent-primary);
+  }
 }

@@ -2,7 +2,6 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Clock, Info } from 'lucide-react';
 import { RecipePhoto } from '../../features/recipes/RecipePhoto';
 import { getRecipeBySlug } from '../../constants/recipesData';
-import { Button } from '../../components/ui/Button';
 
 export function RecipePreviewPage() {
   const { slug } = useParams();
@@ -18,11 +17,7 @@ export function RecipePreviewPage() {
           The requested sample recipe could not be located.
         </p>
         <div className="mt-8 flex justify-center">
-          <Link to="/">
-            <Button variant="primary" icon={ArrowLeft}>
-              Back to Home
-            </Button>
-          </Link>
+          <Link to="/" className="ui-button ui-primary px-6"><ArrowLeft aria-hidden="true" /> Back to Home</Link>
         </div>
       </section>
     );
@@ -41,8 +36,7 @@ export function RecipePreviewPage() {
       <div className="mt-6 rounded-2xl border border-accent-primary/30 bg-accent-primary/5 px-4 py-3 text-xs text-text-secondary sm:flex sm:items-center sm:gap-2.5">
         <Info className="h-4 w-4 shrink-0 text-accent-primary" aria-hidden="true" />
         <span>
-          <strong>Illustrative Recipe Preview:</strong> Sample ingredients and preparation steps are
-          static Phase 2 preview content, not live AI-generated output.
+          <strong>Illustrative Recipe Preview:</strong> This sample uses fixed quantities. Sign in to match recipes to your pantry.
         </span>
       </div>
 

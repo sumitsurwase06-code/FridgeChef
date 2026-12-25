@@ -1,8 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, ChevronDown, Clock, Minus, Plus, TriangleAlert, X } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { startCooking } from '../../services/cooking';
 import { RecipePhoto } from './RecipePhoto';
 import { recipeDetails, servingMatch, recordActivity } from '../../services/recipeService';
 import { Reviews } from './Reviews';
+import { RecipeNutrition } from './RecipeNutrition';
+import { RecipeShopping } from '../shopping/RecipeShopping';
 import './recipe-dialog.css';
 
 const status = {
@@ -39,7 +43,8 @@ function Restrictions({ recipe, compatibility }) {
   </details>;
 }
 
-function RecipeBody({ data, initial, onClose, onReview }) {
+function RecipeBody({ data, initial, onReview }) {
+  const navigate = useNavigate();
   const { recipe } = data;
   const [match, setMatch] = useState(initial);
   const [pending, setPending] = useState(false);
@@ -48,13 +53,11 @@ function RecipeBody({ data, initial, onClose, onReview }) {
   const [view, setView] = useState('Ingredients');
   const [openedReviews, setOpenedReviews] = useState(false);
   const [checked, setChecked] = useState([]);
-  const [step, setStep] = useState(0);
-  const [finishError, setFinishError] = useState(false);
+  const [startError, setStartError] = useState('');
   const content = useRef(null);
   const cooking = view === 'Method';
-  const last = step === recipe.steps.length - 1;
-  const total = cooking ? recipe.steps.length : recipe.ingredients.length;
-  const progress = cooking ? step + 1 : checked.length;
+  const total = recipe.ingredients.length;
+  const progress = checked.length;
 
   useEffect(() => () => request.current?.abort(), []);
 
@@ -75,15 +78,18 @@ function RecipeBody({ data, initial, onClose, onReview }) {
     }
   }
 
-  async function finish() {
+  async function start() {
     setPending(true);
-    setFinishError(false);
+    setStartError('');
     try {
-      await recordActivity(recipe.id, 'cooked');
-      onClose();
-    } catch {
+      const session = await startCooking(recipe.id, match.servings);
+      if (content.current) navigate('/app/cooking/' + session.id);
+    } catch (err) {
+      if (!content.current) return;
+      if (err.status === 409) return navigate('/app/cooking', { state: { existing: true } });
       setPending(false);
-      setFinishError(true);
+      setStartError(err.status === 422 ? 'This recipe conflicts with your dietary settings.' :
+        'Could not confirm the start. Check your current cooking session or try again.');
     }
   }
 
@@ -103,11 +109,9 @@ function RecipeBody({ data, initial, onClose, onReview }) {
     <div className="rd-scroll" ref={content}>
       <Restrictions {...data} />
       {openedReviews && <div hidden={view !== 'Reviews'}><Reviews id={recipe.id} onChange={onReview} /></div>}
-      {view === 'Reviews' ? null : cooking ? <section className="rd-step" aria-live="polite">
-        <span>Step {step + 1} of {total}</span>
-        <p>{recipe.steps[step]}</p>
-        <button disabled={!step} onClick={() => setStep(step - 1)}>Previous step</button>
-      </section> : <>
+      {view === 'Reviews' ? null : cooking ? <ol className="rd-step">
+        {recipe.steps.map((text, i) => <li key={i}><span>Step {i + 1}</span><p>{text}</p></li>)}
+      </ol> : <>
         <div className="rd-tools">
           <div aria-live="polite">
             <h3>{view} for {match.servings} {match.servings === 1 ? 'serving' : 'servings'}</h3>
@@ -120,6 +124,8 @@ function RecipeBody({ data, initial, onClose, onReview }) {
           </div>
         </div>
         {error && <p role="alert">Couldn’t update servings. Previous quantities are still shown.</p>}
+        {view === 'Ingredients' && <RecipeNutrition recipe={recipe} servings={match.servings} />}
+        {view === 'Ingredients' && <RecipeShopping recipe={recipe} servings={match.servings} pending={pending} />}
         {view === 'Ingredients' ? recipe.ingredients.map((row, i) =>
           <label className="rd-row" key={i}>
             <input type="checkbox" checked={checked.includes(i)} onChange={() =>
@@ -134,16 +140,14 @@ function RecipeBody({ data, initial, onClose, onReview }) {
           </div>) : <p>Your pantry has all required ingredients.</p>}
       </>}
     </div>
-    {finishError && <p role="alert" className="px-4 text-red-300">Could not save cooking history. Try Finish again.</p>}
+    {startError && <p role="alert" className="px-4 text-red-300">{startError}</p>}
     {view !== 'Reviews' && <footer>
-      <div aria-live="polite">{cooking ? 'Step ' + progress + ' of ' + total : progress + ' of ' + total + ' gathered'}
+      <div aria-live="polite">{progress} of {total} gathered
         <div className="rd-track"><div style={{ width: (total ? 100 * progress / total : 0) + '%' }} /></div>
       </div>
-      <button disabled={pending} onClick={() => {
-        if (!cooking) select('Method');
-        else if (last) finish();
-        else { setStep(step + 1); content.current.scrollTop = 0; }
-      }}>{cooking ? last ? 'Finish' : 'Next step' : step ? 'Resume' : 'Start cooking'} <ArrowRight size={17} /></button>
+      <button disabled={pending || data.compatibility.status === 'conflict'} onClick={start}>
+        Start cooking <ArrowRight size={17} />
+      </button>
     </footer>}
   </>;
 }
@@ -154,7 +158,7 @@ export function RecipeDialog({ item, onClose, bookmark, bookmarkError, onReview 
   const [failed, setFailed] = useState(false);
   const [historyError, setHistoryError] = useState(false);
   const { recipe, match } = item;
-  useEffect(() => {
+  useLayoutEffect(() => {
     const node = dialog.current;
     const controller = new window.AbortController();
     node.showModal();
@@ -187,7 +191,7 @@ export function RecipeDialog({ item, onClose, bookmark, bookmarkError, onReview 
       {failed && <p className="p-6" role="alert">Could not load the recipe and compatibility check. Close and reopen to retry.</p>}
       {!failed && !data && <p className="p-6" role="status">Checking your preferences…</p>}
       {historyError && <p role="status" className="px-4 text-sm">Viewing history could not be updated.</p>}
-      {data && <RecipeBody data={data} initial={match} onClose={onClose} onReview={onReview} />}
+      {data && <RecipeBody data={data} initial={match} onReview={onReview} />}
     </dialog>
   );
 }

@@ -29,10 +29,6 @@ export async function listItems(params, signal) {
   return data.data;
 }
 
-export async function getSummary(signal) {
-  const { data } = await apiClient.get('/pantry/summary', { signal });
-  return data.data;
-}
 
 export function saveItem(id, fields) {
   return id ? apiClient.patch('/pantry/' + id, fields) : apiClient.post('/pantry', fields);

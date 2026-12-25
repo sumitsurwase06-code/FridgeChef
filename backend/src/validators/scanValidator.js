@@ -58,7 +58,8 @@ export const manualScanBodySchema = z
   .strict();
 
 export const listScansQuerySchema = z.object({
-  page: z.coerce.number().int().min(1).default(1),
+  page: z.coerce.number().int().min(1).max(1000000).default(1),
+  view: z.enum(['summary', 'full']).optional(),
   limit: z.coerce.number().int().min(1).max(50).default(10),
   status: z.enum(SCAN_STATUSES).optional(),
   from: z.string().datetime().optional(),

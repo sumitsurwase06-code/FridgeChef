@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 
 /**
  * Accessible password input with Show/Hide toggle and 44px touch target.
  */
 export function PasswordInput({
-  id,
+  id: suppliedId,
   label,
   error,
   helperText,
@@ -14,12 +14,15 @@ export function PasswordInput({
 }) {
   const [visible, setVisible] = useState(false);
 
+  const generatedId = useId();
+  const id = suppliedId || generatedId;
+  const description = error || helperText;
   return (
     <div className="flex flex-col gap-1.5">
       {label && (
         <label
           htmlFor={id}
-          className="text-xs font-medium uppercase tracking-wider text-text-secondary"
+          className="ui-label"
         >
           {label}
         </label>
@@ -28,9 +31,9 @@ export function PasswordInput({
         <input
           id={id}
           type={visible ? 'text' : 'password'}
-          className={`min-h-[44px] w-full rounded-xl border bg-surface-primary py-2.5 pl-4 pr-12 text-sm text-text-primary placeholder:text-text-secondary/60 transition-colors focus:border-accent-primary focus:outline-none ${
-            error ? 'border-error' : 'border-border-primary'
-          } ${className}`}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={description ? id + "-message" : undefined}
+          className={`ui-field pr-12 ${className}`}
           {...props}
         />
         <button
@@ -38,7 +41,7 @@ export function PasswordInput({
           onClick={() => setVisible((prev) => !prev)}
           aria-label={visible ? 'Hide password' : 'Show password'}
           aria-pressed={visible}
-          className="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-text-secondary transition-colors hover:text-text-primary"
+          className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-text-secondary transition-colors hover:text-text-primary"
         >
           {visible ? (
             <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -48,11 +51,11 @@ export function PasswordInput({
         </button>
       </div>
       {error ? (
-        <p className="text-xs text-error" role="alert">
+        <p id={id + "-message"} className="text-xs text-error" role="alert">
           {error}
         </p>
       ) : helperText ? (
-        <p className="text-xs text-text-secondary">{helperText}</p>
+        <p id={id + "-message"} className="text-xs text-text-secondary">{helperText}</p>
       ) : null}
     </div>
   );

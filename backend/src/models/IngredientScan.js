@@ -106,8 +106,8 @@ const ingredientScanSchema = new mongoose.Schema(
   }
 );
 
-ingredientScanSchema.index({ userId: 1, createdAt: -1 });
-ingredientScanSchema.index({ userId: 1, status: 1, createdAt: -1 });
+ingredientScanSchema.index({ userId: 1, createdAt: -1, _id: -1 });
+ingredientScanSchema.index({ userId: 1, status: 1, createdAt: -1, _id: -1 });
 
 export const IngredientScan =
   mongoose.models.IngredientScan ||

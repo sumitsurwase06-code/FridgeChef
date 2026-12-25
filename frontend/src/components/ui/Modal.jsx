@@ -1,38 +1,34 @@
-import { useEffect } from 'react';
+import { useId, useLayoutEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import { IconButton } from './IconButton';
 
-/**
- * Accessible modal dialog foundation for Phase 2+.
- */
 export function Modal({ isOpen, onClose, title, children }) {
-  useEffect(() => {
+  const dialog = useRef(null);
+  const titleId = useId();
+
+  useLayoutEffect(() => {
     if (!isOpen) return undefined;
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape') onClose?.();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onClose]);
+    const element = dialog.current;
+    element.showModal();
+    return () => element.close();
+  }, [isOpen]);
 
   if (!isOpen) return null;
-
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-bg-primary/80 p-4 backdrop-blur-sm"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="modal-title"
+    <dialog
+      ref={dialog}
+      className="ui-dialog w-[calc(100%-2rem)] max-w-lg"
+      aria-labelledby={titleId}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose?.();
+      }}
     >
-      <div className="w-full max-w-lg rounded-card-lg border border-border-primary bg-surface-primary p-6 shadow-2xl">
-        <div className="flex items-center justify-between gap-4 border-b border-border-primary pb-4">
-          <h2 id="modal-title" className="font-display text-xl font-bold text-text-primary">
-            {title}
-          </h2>
-          <IconButton icon={X} label="Close modal" onClick={onClose} />
-        </div>
-        <div className="mt-5">{children}</div>
-      </div>
-    </div>
+      <header className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-border-primary bg-bg-secondary px-5 py-3">
+        <h2 id={titleId} className="break-words">{title}</h2>
+        <IconButton icon={X} label="Close modal" onClick={onClose} />
+      </header>
+      <div className="ui-panel">{children}</div>
+    </dialog>
   );
 }

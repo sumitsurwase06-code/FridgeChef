@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -36,7 +35,6 @@ const STEP_TITLES = [
 
 export function OnboardingPage() {
   const navigate = useNavigate();
-  const prefersReducedMotion = useReducedMotion();
   const user = useAuthStore((s) => s.user);
   const completeOnboarding = useAuthStore((s) => s.completeOnboarding);
   const isLoading = useAuthStore((s) => s.isLoading);
@@ -78,7 +76,7 @@ export function OnboardingPage() {
   const progressPercent = Math.round((step / TOTAL_STEPS) * 100);
 
   return (
-    <div className="min-h-screen bg-bg-primary px-5 py-10 text-text-primary sm:px-8 sm:py-14">
+    <main id="main-content" tabIndex={-1} className="min-h-screen bg-bg-primary px-5 py-10 text-text-primary sm:px-8 sm:py-14">
       <div className="mx-auto max-w-3xl">
         {/* Header */}
         <div className="flex items-center justify-between gap-4">
@@ -101,6 +99,7 @@ export function OnboardingPage() {
             className="h-2 w-full overflow-hidden rounded-full bg-surface-primary"
             role="progressbar"
             aria-valuenow={step}
+            aria-valuetext={STEP_TITLES[step - 1] + ", step " + step + " of " + TOTAL_STEPS}
             aria-valuemin={1}
             aria-valuemax={TOTAL_STEPS}
             aria-label="Onboarding progress"
@@ -117,15 +116,9 @@ export function OnboardingPage() {
         </div>
 
         {/* Step Content */}
-        <div className="mt-8 rounded-3xl border border-border-primary bg-bg-secondary p-6 sm:p-10">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={step}
-              initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={prefersReducedMotion ? undefined : { opacity: 0, y: -10 }}
-              transition={{ duration: 0.2 }}
-            >
+        <div className="mt-8 ui-card p-6 sm:p-10">
+          <p className="sr-only" role="status">Step {step} of {TOTAL_STEPS}. {STEP_TITLES[step - 1]}</p>
+          <div key={step} className="step-enter">
               {step === 1 && (
                 <div>
                   <h1 className="font-display text-2xl font-extrabold text-text-primary sm:text-3xl">
@@ -482,8 +475,7 @@ export function OnboardingPage() {
                   )}
                 </div>
               )}
-            </motion.div>
-          </AnimatePresence>
+          </div>
 
           {/* Navigation Footer */}
           <div className="mt-8 flex items-center justify-between gap-4 border-t border-border-primary pt-6">
@@ -518,6 +510,6 @@ export function OnboardingPage() {
           </div>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

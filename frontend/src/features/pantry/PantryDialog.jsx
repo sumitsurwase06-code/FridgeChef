@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEditorClose } from '../../routes/useUnsavedChanges';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { Input } from '../../components/ui/Input';
 import { Select } from '../../components/ui/Select';
@@ -8,6 +9,7 @@ import { categories, units, locations, wasteReasons, labelFor } from './options'
 
 export function PantryDialog({ mode, item, onClose, onSubmit }) {
   const dialog = useRef(null);
+  const requestClose = useEditorClose(dialog, onClose);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const deleting = mode === 'delete';
@@ -18,7 +20,7 @@ export function PantryDialog({ mode, item, onClose, onSubmit }) {
     consume: 'Mark as consumed', waste: 'Record waste', move: 'Move batch',
   }[mode];
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = dialog.current;
     el.showModal();
     el.querySelector(deleting ? '[data-cancel]' : 'input, select').focus();
@@ -70,11 +72,11 @@ export function PantryDialog({ mode, item, onClose, onSubmit }) {
 
   return (
     <dialog ref={dialog} aria-labelledby="pantry-title"
-      onCancel={e => { e.preventDefault(); if (!busy) onClose(); }}
-      className="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto overscroll-contain rounded-3xl border border-border-primary bg-surface-primary p-5 text-text-primary shadow-2xl backdrop:bg-black/75 backdrop:backdrop-blur-sm sm:p-7">
+      onCancel={e => { e.preventDefault(); if (!busy) requestClose(); }}
+      className="ui-dialog w-[calc(100%-2rem)] max-w-lg p-5 sm:p-7">
       <div className="mb-5 flex items-center justify-between">
         <h2 id="pantry-title" className="font-display text-xl font-bold">{title}</h2>
-        <IconButton icon={X} label="Close dialog" onClick={onClose} disabled={busy} />
+        <IconButton icon={X} label="Close dialog" onClick={requestClose} disabled={busy} />
       </div>
       <form onSubmit={submit}>
         {reducing || moving ? (
@@ -124,7 +126,7 @@ export function PantryDialog({ mode, item, onClose, onSubmit }) {
         )}
         {error && <p role="alert" className="mt-4 text-sm text-red-300">{error}</p>}
         <div className="mt-6 flex flex-wrap justify-end gap-2">
-          <Button data-cancel variant="ghost" onClick={onClose} disabled={busy}>Cancel</Button>
+          <Button data-cancel variant="ghost" onClick={requestClose} disabled={busy}>Cancel</Button>
           <Button type="submit" disabled={busy} variant={deleting ? 'secondary' : 'primary'}
             className={deleting ? 'border-red-400/50 !text-red-300' : ''}>
             {busy ? 'Working…' : deleting ? 'Delete' : mode === 'edit' ? 'Save changes' : title}

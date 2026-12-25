@@ -13,7 +13,12 @@ function identity(row) {
   return normalizeIngredientName(row.name).normalizedName;
 }
 
-function clean(value) {
+export function ingredientMeasure(row) {
+  const [dimension, factor] = measures[row.unit];
+  return { key: JSON.stringify([identity(row).toLowerCase(), dimension]), factor };
+}
+
+export function clean(value) {
   return Number(value.toPrecision(14));
 }
 
@@ -29,7 +34,26 @@ export function indexPantry(batches) {
   return inventory;
 }
 
-function requirements(ingredients) {
+// Allocate a private inventory snapshot once across the whole shopping selection.
+export function shoppingShortfalls(rows, inventory) {
+  const remaining = new Array(rows.length);
+  const ordered = rows.map((row, index) => ({ row, index }))
+    .sort((a, b) => Number(!!a.row.optional) - Number(!!b.row.optional));
+  for (const { row, index } of ordered) {
+    const [dimension, factor] = measures[row.unit];
+    const stock = inventory.get(identity(row));
+    const available = stock?.get(dimension) ?? 0;
+    const required = row.quantity * factor;
+    const difference = required - available;
+    // Scaling repeating fractions can leave a negligible residual in base units.
+    const tolerance = Math.max(required, available) * 1e-10;
+    remaining[index] = difference <= tolerance ? 0 : clean(difference / factor);
+    if (available) stock.set(dimension, Math.max(0, -difference));
+  }
+  return remaining;
+}
+
+export function requirements(ingredients) {
   const groups = new Map();
   for (const row of ingredients) {
     const name = identity(row);

@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom';
 
-// Mock IntersectionObserver for Framer Motion whileInView in jsdom
+// Browser API stubs for jsdom
 class MockIntersectionObserver {
   observe() {}
   unobserve() {}
@@ -9,7 +9,6 @@ class MockIntersectionObserver {
 
 window.IntersectionObserver = MockIntersectionObserver;
 
-// Mock matchMedia for useReducedMotion in jsdom
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
   value: (query) => ({
@@ -23,3 +22,8 @@ Object.defineProperty(window, 'matchMedia', {
     dispatchEvent: () => false,
   }),
 });
+
+// jsdom lacks native dialog methods. Browser tests exercise the real implementation.
+const dialog = window.HTMLDialogElement.prototype;
+dialog.showModal ??= function () { this.open = true; };
+dialog.close ??= function () { this.open = false; };

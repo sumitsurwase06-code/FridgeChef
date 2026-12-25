@@ -1,17 +1,25 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { LoadingState, LoadError } from '../../components/common/RequestState';
+import { EmptyIllustration } from '../../components/common/EmptyState';
+import { Card } from '../../components/ui/Card';
+import { ChefHistory } from '../../features/cooking/ChefHistory';
+import { SavedChefRecipes } from '../../features/recipes/ChefRecipe';
+import { Suspense, useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowUpRight, Bookmark, Clock, Search, Users } from 'lucide-react';
 import { AppLayout } from '../../layouts/AppLayout';
 import { CUISINE_CHOICES, DIETARY_OPTIONS } from '../../features/auth/preferenceConstants';
-import { RecipeDialog } from '../../features/recipes/RecipeDialog';
+import { lazyView } from '../../routes/lazyView';
 import { RecipePhoto } from '../../features/recipes/RecipePhoto';
 import { discover, setBookmark, clearHistory } from '../../services/recipeService';
 
-const tabs = { recommendations: 'For you', matches: 'All recipes', viewed: 'Recently viewed', cooked: 'Cooked' };
-const isHistory = mode => mode === 'viewed' || mode === 'cooked';
+const RecipeDialog = lazyView(() => import('../../features/recipes/RecipeDialog')
+  .then(module => ({ default: module.RecipeDialog })));
 
-const field = 'min-w-0 w-full rounded-xl border border-border-primary bg-surface-primary px-3 py-3 text-sm text-text-primary';
-const button = 'rounded-xl bg-accent-primary px-4 py-3 text-sm font-bold text-black disabled:opacity-40';
+const tabs = { recommendations: 'For you', matches: 'All recipes', viewed: 'Recently viewed', cooked: 'Cooked', chefHistory: 'AI Chef history' };
+const isHistory = mode => mode === 'viewed' || mode === 'cooked' || mode === 'chefHistory';
+
+const field = 'ui-field';
+const button = 'ui-button ui-primary';
 const reasons = { preferred_cuisine: 'Favorite cuisine', within_skill_level: 'Fits your skill level', protein_source: 'Protein source' };
 
 function Results({ mode, params, changePage, reset, bookmark, open }) {
@@ -27,13 +35,13 @@ function Results({ mode, params, changePage, reset, bookmark, open }) {
     return () => controller.abort();
   }, [mode, params, attempt]);
 
-  if (!data) return <p role="status">Matching recipes with your pantry…</p>;
-  if (data.failed) return <div role="alert">Could not load recipes. <button className={button}
-    onClick={() => { setData(null); setAttempt(attempt + 1); }}>Retry</button></div>;
+  if (!data) return <LoadingState cards label="Matching recipes with your pantry…" />;
+  if (data.failed) return <LoadError message="Could not load recipes."
+    retry={() => { setData(null); setAttempt(attempt + 1); }} />;
   const { page, total, totalPages } = data.pagination;
   if (mode === 'saved' && !total && !Object.keys(params).some(key => key !== 'page')) {
     return <section className="space-y-4 rounded-3xl border border-border-primary p-10 text-center">
-      <Bookmark className="mx-auto text-accent-primary" size={36} />
+      <EmptyIllustration icon={Bookmark} />
       <h2 className="text-xl font-bold">No saved recipes yet</h2>
       <p className="text-text-secondary">Use the bookmark on a recipe to keep it here.</p>
       <Link className={button + ' inline-block'} to="/app/recipes">Explore recipes</Link>
@@ -45,6 +53,7 @@ function Results({ mode, params, changePage, reset, bookmark, open }) {
       ? 'Ranked by pantry match. Personal restrictions are not applied.'
       : 'Filtered by your preferences. Ready-to-cook recipes come first.'}</p>
     {!data.items.length && <div className="space-y-3 py-8 text-center">
+      <EmptyIllustration icon={Search} />
       <h2 className="text-xl font-bold">{isHistory(mode) ? 'No recipes in this history view' : 'No recipes found'}</h2>
       {isHistory(mode) && <p>{mode === 'viewed' ? 'Open a recipe to see it here.' : 'Select Finish on the last cooking step to record a meal.'}</p>}
       <button className={button} onClick={reset}>Clear filters</button>
@@ -53,8 +62,8 @@ function Results({ mode, params, changePage, reset, bookmark, open }) {
     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
       {data.items.map(item => {
         const { recipe, match, recommendation } = item;
-        return <article key={recipe.id} className="flex min-w-0 flex-col gap-3 overflow-hidden break-words rounded-3xl border border-border-primary bg-bg-secondary p-5 transition-colors hover:border-accent-primary/40">
-          <div className="relative -mx-5 -mt-5 mb-1">
+        return <Card as="article" key={recipe.id} className="flex min-w-0 flex-col gap-3 overflow-hidden break-words p-4 sm:p-5 transition-colors hover:border-accent-primary/40">
+          <div className="relative -mx-4 -mt-4 sm:-mx-5 sm:-mt-5 mb-1">
             <button className="group block aspect-[16/9] w-full overflow-hidden bg-surface-primary focus-visible:outline-offset-[-4px]"
               aria-label={'Open ' + recipe.title} onClick={() => open(item, data.items.length)}>
               <RecipePhoto recipe={recipe} />
@@ -89,13 +98,13 @@ function Results({ mode, params, changePage, reset, bookmark, open }) {
             </p>}
           </div>
           <button onClick={() => open(item, data.items.length)} aria-label={'View recipe for ' + recipe.title}
-            className="flex items-center justify-between rounded-xl bg-surface-primary p-3 text-sm font-bold hover:text-accent-primary">
+            className="mt-auto flex min-h-11 items-center justify-between rounded-xl bg-surface-primary p-3 text-sm font-bold hover:text-accent-primary">
             View recipe <ArrowUpRight size={18} />
           </button>
-        </article>;
+        </Card>;
       })}
     </div>
-    {totalPages > 1 && <nav aria-label="Recipe pages" className="flex items-center justify-center gap-3 text-sm">
+    {totalPages > 1 && <nav aria-label="Recipe pages" className="flex flex-wrap items-center justify-center gap-3 text-sm">
       <button className={button} disabled={page <= 1} onClick={() => changePage(page - 1)}>Previous</button>
       {page} / {totalPages}
       <button className={button} disabled={page >= totalPages} onClick={() => changePage(page + 1)}>Next</button>
@@ -104,8 +113,11 @@ function Results({ mode, params, changePage, reset, bookmark, open }) {
 }
 
 export default function RecipesPage({ savedOnly = false }) {
+  const [showChef, setShowChef] = useState(false);
   const [mode, setMode] = useState(savedOnly ? 'saved' : 'recommendations');
-  const [params, setParams] = useState({});
+  const [query] = useSearchParams();
+  const initialSearch = !savedOnly && query.get('search')?.trim().slice(0, 120);
+  const [params, setParams] = useState(initialSearch ? { search: initialSearch, servings: 1 } : {});
   const [selected, setSelected] = useState(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
@@ -136,13 +148,13 @@ export default function RecipesPage({ savedOnly = false }) {
     const saved = changes[recipe.id] ?? Boolean(item.saved);
     const label = saved ? 'Remove ' + recipe.title + ' from saved recipes' : 'Save ' + recipe.title;
     return <button aria-label={label} title={label} aria-pressed={saved} disabled={pending}
-      className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface-primary text-text-secondary hover:text-accent-primary disabled:opacity-50"
+      className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-surface-primary text-text-secondary hover:text-accent-primary disabled:opacity-50"
       onClick={() => update(recipe, !saved, count === 1)}>
       <Bookmark size={19} className={saved ? 'fill-current text-accent-primary' : ''} />
     </button>;
   }
   async function clear() {
-    if (!window.confirm('Clear both viewed and cooked history? Saved recipes and ratings will stay.')) return;
+    if (!window.confirm('Clear viewed, cooked and AI Chef cooking history? Saved recipes and ratings will stay.')) return;
     setPending(true);
     setError('');
     try {
@@ -163,19 +175,32 @@ export default function RecipesPage({ savedOnly = false }) {
   }
   return <AppLayout title={savedOnly ? 'Saved Recipes' : 'Explore Recipes'} activeItem={savedOnly ? 'saved' : 'recipes'}>
     <div className="space-y-5">
-      {!savedOnly && <div className="flex flex-wrap gap-2">
+      {savedOnly && <div className="flex flex-wrap gap-3">
+        <button aria-pressed={!showChef} className={!showChef ? button : 'px-3'} onClick={() => setShowChef(false)}>Bookmarks</button>
+        <button aria-pressed={showChef} className={showChef ? button : 'px-3'} onClick={() => setShowChef(true)}>AI Chef recipes</button>
+      </div>}
+      {savedOnly && showChef ? <SavedChefRecipes /> : <>
+      <Link to="/app/cooking" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-accent-primary">
+        <Clock size={16} />Current cooking session
+      </Link>
+      {!savedOnly && <div className="recipe-tabs grid grid-cols-2 gap-1 rounded-card bg-bg-secondary p-1 sm:flex sm:flex-wrap">
         {Object.keys(tabs).map(key => <button key={key} aria-pressed={mode === key}
-          className={mode === key ? button : 'rounded-xl px-4 text-sm font-bold text-text-secondary hover:text-text-primary'}
+          className={mode === key ? button : 'ui-button ui-ghost'}
           onClick={() => { setMode(key); setParams({ ...params, page: 1 }); }}>
           {tabs[key]}
         </button>)}
         {isHistory(mode) && <button disabled={pending} className="ml-auto px-2 py-2 text-sm text-red-300" onClick={clear}>Clear history</button>}
       </div>}
-      <form id="recipe-search" onSubmit={apply} onReset={() => setParams({})}
-        className="space-y-3 rounded-3xl border border-border-primary bg-bg-secondary p-4">
+      {mode === 'chefHistory' ? <><ChefHistory key={revision} />{error && <p role="alert">{error}</p>}</> : <>
+      <form id="recipe-search" onSubmit={apply} onReset={event => {
+        event.currentTarget.elements.namedItem('search').defaultValue = '';
+        event.currentTarget.elements.namedItem('servings').defaultValue = '';
+        setParams({});
+      }}
+        className="space-y-3 ui-card p-4">
         <div className="flex gap-2">
-          <input type="search" className={field} aria-label="Recipe or ingredient" name="search" maxLength={120} placeholder="Search recipes or ingredients" />
-          <button className={button + ' flex items-center gap-2'}><Search size={16} />Search</button>
+          <input type="search" className={field} aria-label="Recipe or ingredient" name="search" maxLength={120} placeholder="Recipe or ingredient" defaultValue={params.search ?? ''} />
+          <button className={button + ' flex items-center gap-2 max-sm:px-3'}><Search size={16} /><span className="max-sm:sr-only">Search</span></button>
         </div>
         <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6">
           <select name="cuisine" className={field} aria-label="Cuisine"><option value="">All cuisines</option>
@@ -184,13 +209,13 @@ export default function RecipesPage({ savedOnly = false }) {
             {DIETARY_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
           <select name="difficulty" className={field} aria-label="Difficulty"><option value="">All levels</option>
             {['beginner', 'intermediate', 'advanced'].map(level => <option key={level}>{level}</option>)}</select>
-          <input name="maxMinutes" type="number" min="1" max="2880" className={field} placeholder="Max minutes" aria-label="Max minutes" />
-          <input name="servings" type="number" min="1" max="50" className={field} placeholder="Servings" aria-label="Servings" />
-          <input name="minMatch" type="number" min="0" max="100" className={field} placeholder="Min match %" aria-label="Minimum match percentage" />
+          <input name="maxMinutes" type="number" min="1" max="2880" className={field} placeholder="Max mins" aria-label="Max minutes" />
+          <input name="servings" type="number" min="1" max="50" className={field} placeholder="Servings" aria-label="Servings" defaultValue={params.servings ?? ''} />
+          <input name="minMatch" type="number" min="0" max="100" className={field} placeholder="Match %" aria-label="Minimum match percentage" />
         </div>
-        <div className="flex justify-between text-sm">
-          <label className="flex items-center gap-2"><input type="checkbox" name="readyOnly" value="true" />Ready to cook only</label>
-          <button type="reset" className="text-accent-primary">Reset</button>
+        <div className="flex flex-wrap justify-between text-sm">
+          <label className="flex min-h-11 items-center gap-2"><input className="size-6" type="checkbox" name="readyOnly" value="true" />Ready to cook only</label>
+          <button type="reset" className="min-h-11 px-1 text-accent-primary">Reset</button>
         </div>
       </form>
       {!selected && (notice || error) && <div className="sticky top-2 z-10 flex items-center gap-3 rounded-xl border border-border-primary bg-surface-primary p-3 text-sm shadow-lg">
@@ -204,11 +229,15 @@ export default function RecipesPage({ savedOnly = false }) {
         bookmark={bookmark} open={(item, count) => { setError(''); setSelected({ item, count }); }}
         changePage={page => { setParams({ ...params, page }); document.getElementById('recipe-search').scrollIntoView(); }}
         reset={() => document.getElementById('recipe-search').reset()} />
-      {selected && <RecipeDialog item={selected.item} bookmark={bookmark(selected.item, selected.count)}
+      {selected && <Suspense fallback={<div role="status" className="fixed inset-x-0 bottom-0 z-50 bg-surface-primary p-4 text-center">Opening recipe...</div>}>
+        <RecipeDialog item={selected.item} bookmark={bookmark(selected.item, selected.count)}
         bookmarkError={error} onReview={() => setRevision(value => value + 1)} onClose={() => {
           setSelected(null);
           if (isHistory(mode)) setRevision(value => value + 1);
-        }} />}
+        }} />
+      </Suspense>}
+      </>}
+      </>}
     </div>
   </AppLayout>;
 }

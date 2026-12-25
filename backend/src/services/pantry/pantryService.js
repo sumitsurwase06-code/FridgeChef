@@ -103,7 +103,8 @@ export async function adjustStock(userId, itemId, { action, quantity, version, r
 
 export async function deletePantryItem(userId, itemId) {
   const filter = { userId, _id: itemId, archivedAt: null };
-  const removed = await PantryItem.findOneAndDelete({ ...filter, 'waste.0': { $exists: false } });
+  // Retain shopping batch IDs so a delayed transfer retry cannot restore deleted stock.
+  const removed = await PantryItem.findOneAndDelete({ ...filter, source: { $ne: 'shopping' }, 'waste.0': { $exists: false } });
   if (!removed) {
     requireItem(await PantryItem.findOneAndUpdate(filter, {
       $set: { archivedAt: new Date(), notes: '', quantity: 0 }, $inc: { __v: 1 },
@@ -163,11 +164,16 @@ export async function listPantryItems(userId, query, expiring = false) {
     { $skip: offset }, { $limit: limit }, { $unset: 'undated' },
   ]).then(rows => rows.map(row => PantryItem.hydrate(row))) :
     PantryItem.find(filter).sort(sort).skip(offset).limit(limit);
-  const [items, total] = await Promise.all([
+  // The summary is account-wide even when the visible page is filtered.
+  const countNeeded = !query.includeSummary || category || storageLocation || search || expiry || query.stock;
+  const [items, count, summary] = await Promise.all([
     batches,
-    PantryItem.countDocuments(filter),
+    countNeeded ? PantryItem.countDocuments(filter) : null,
+    query.includeSummary ? getPantrySummary(userId, window) : null,
   ]);
+  const total = count ?? summary.totalItems;
   return {
+    ...(summary && { summary }),
     items: items.map(item => present(item, window)),
     pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
   };
@@ -196,10 +202,10 @@ export function summaryStages({ today, through }) {
 
 export const emptySummary = Object.freeze({ totalItems: 0, expiringSoon: 0, expired: 0, lowStock: 0, outOfStock: 0 });
 
-export async function getPantrySummary(userId) {
+export async function getPantrySummary(userId, window = expiryWindow()) {
   const [summary] = await PantryItem.aggregate([
     { $match: { userId: new mongoose.Types.ObjectId(userId), archivedAt: null } },
-    ...summaryStages(expiryWindow()),
+    ...summaryStages(window),
   ]);
   return summary ?? emptySummary;
 }

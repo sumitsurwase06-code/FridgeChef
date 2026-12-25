@@ -19,7 +19,7 @@ function setRefreshCookie(res, rawToken) {
   res.cookie(REFRESH_COOKIE_NAME, rawToken, getRefreshCookieOptions());
 }
 
-function clearRefreshCookie(res) {
+export function clearRefreshCookie(res) {
   const { REFRESH_COOKIE_NAME } = getEnv();
   const clearOptions = getRefreshCookieOptions();
   delete clearOptions.maxAge;

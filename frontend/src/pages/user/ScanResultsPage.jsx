@@ -133,7 +133,7 @@ export function ScanResultsPage() {
         ) : currentScan?.id === scanId ? (
           <div className="space-y-6">
             {/* Scan Summary Header */}
-            <section className="rounded-3xl border border-border-primary bg-bg-secondary p-6">
+            <section className="ui-card p-6">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <span className="text-xs uppercase tracking-wider text-text-secondary">
@@ -175,7 +175,7 @@ export function ScanResultsPage() {
                   : 'This scan is still processing. Check back in Scan History.'}
               </p>
             ) : (
-              <section className="rounded-3xl border border-border-primary bg-bg-secondary p-6 sm:p-8">
+              <section className="ui-card p-6 sm:p-8">
                 <IngredientReviewTable
                   items={editableItems}
                   onChange={setEditableItems}

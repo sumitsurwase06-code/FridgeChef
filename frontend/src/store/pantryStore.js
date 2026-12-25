@@ -16,11 +16,11 @@ export function createPantryStore() {
       const { signal } = current;
       set({ loading: true, error: '' });
       try {
-        const [result, summary] = await Promise.all([
-          api.listItems({ ...query, limit: 12 }, signal),
-          (!refresh && get().summary) || api.getSummary(signal),
-        ]);
-        if (!signal.aborted) set({ ...result, summary, loading: false });
+        const includeSummary = refresh || !get().summary;
+        const result = await api.listItems({
+          ...query, limit: 12, ...(includeSummary && { includeSummary: true }),
+        }, signal);
+        if (!signal.aborted) set({ ...result, loading: false });
       } catch (error) {
         if (!signal.aborted) set({ loading: false, error: error.message || 'Could not load inventory.' });
       }

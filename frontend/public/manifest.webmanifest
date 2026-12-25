@@ -1,0 +1,31 @@
+{
+  "id": "/",
+  "name": "FridgeChef AI",
+  "short_name": "FridgeChef",
+  "description": "Plan meals and discover recipes using your pantry.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#0D0D12",
+  "background_color": "#0D0D12",
+  "icons": [
+    {
+      "src": "/chef-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/chef-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/chef-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

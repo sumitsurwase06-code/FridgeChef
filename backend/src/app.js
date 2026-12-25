@@ -1,3 +1,4 @@
+import { countResponse } from './services/runtimeMetrics.js';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express from 'express';
@@ -26,6 +27,7 @@ export function createApp(options = {}) {
 
   app.disable('x-powered-by');
   app.use(requestIdMiddleware);
+  app.use('/api/v1', countResponse);
   app.use(helmet());
 
   app.use(

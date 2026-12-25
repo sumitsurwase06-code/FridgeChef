@@ -19,6 +19,7 @@ export function signAccessToken(user) {
   const token = jwt.sign(
     {
       role: user.role,
+      sessionVersion: user.sessionVersion ?? 0,
     },
     env.JWT_ACCESS_SECRET,
     {

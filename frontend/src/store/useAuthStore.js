@@ -2,6 +2,14 @@ import { create } from 'zustand';
 import { registerAuthHandlers } from '../services/apiClient';
 import * as authService from '../services/authService';
 
+// Invalidate pending work whenever the account changes, even on a repeat login.
+let sessionId = 0;
+function nextSession() {
+  initPromise = null;
+  refreshPromise = null;
+  return ++sessionId;
+}
+
 let initPromise = null;
 let refreshPromise = null;
 
@@ -16,25 +24,30 @@ export const useAuthStore = create((set, get) => ({
 
   clearError: () => set({ error: null }),
 
-  clearSession: () =>
+  clearSession: () => {
+    nextSession();
     set({
+      isInitializing: false,
       user: null,
       preferences: null,
       accessToken: null,
       isAuthenticated: false,
       isLoading: false,
       error: null,
-    }),
+    });
+  },
 
   initializeAuth: async () => {
     if (initPromise) {
       return initPromise;
     }
 
+    const session = sessionId;
     initPromise = (async () => {
       set({ isInitializing: true });
       try {
         const result = await authService.refreshAuthSession();
+        if (session !== sessionId) return null;
         set({
           user: result.user,
           accessToken: result.accessToken,
@@ -44,11 +57,12 @@ export const useAuthStore = create((set, get) => ({
 
         try {
           const prefResult = await authService.fetchPreferences();
-          set({ preferences: prefResult.preferences });
+          if (session === sessionId) set({ preferences: prefResult.preferences });
         } catch {
           // Preferences may not exist yet for new users
         }
       } catch {
+        if (session !== sessionId) return;
         set({
           user: null,
           preferences: null,
@@ -56,8 +70,10 @@ export const useAuthStore = create((set, get) => ({
           isAuthenticated: false,
         });
       } finally {
-        set({ isInitializing: false });
-        initPromise = null;
+        if (session === sessionId) {
+          initPromise = null;
+          set({ isInitializing: false });
+        }
       }
     })();
 
@@ -69,9 +85,11 @@ export const useAuthStore = create((set, get) => ({
       return refreshPromise;
     }
 
+    const session = sessionId;
     refreshPromise = (async () => {
       try {
         const result = await authService.refreshAuthSession();
+        if (session !== sessionId) return null;
         set({
           user: result.user,
           accessToken: result.accessToken,
@@ -79,10 +97,10 @@ export const useAuthStore = create((set, get) => ({
         });
         return result.accessToken;
       } catch (err) {
-        get().clearSession();
+        if (session === sessionId) get().clearSession();
         throw err;
       } finally {
-        refreshPromise = null;
+        if (session === sessionId) refreshPromise = null;
       }
     })();
 
@@ -90,9 +108,11 @@ export const useAuthStore = create((set, get) => ({
   },
 
   register: async (payload) => {
+    const session = nextSession();
     set({ isLoading: true, error: null });
     try {
       const result = await authService.registerUser(payload);
+      if (session !== sessionId) throw new Error('Session changed.');
       set({
         user: result.user,
         preferences: null,
@@ -103,6 +123,7 @@ export const useAuthStore = create((set, get) => ({
       });
       return result.user;
     } catch (err) {
+      if (session !== sessionId) throw err;
       set({
         isLoading: false,
         error: err?.message || 'Unable to create your account.',
@@ -112,11 +133,14 @@ export const useAuthStore = create((set, get) => ({
   },
 
   login: async (payload) => {
+    const session = nextSession();
     set({ isLoading: true, error: null });
     try {
       const result = await authService.loginUser(payload);
+      if (session !== sessionId) throw new Error('Session changed.');
       set({
         user: result.user,
+        preferences: null,
         accessToken: result.accessToken,
         isAuthenticated: true,
         isLoading: false,
@@ -125,13 +149,15 @@ export const useAuthStore = create((set, get) => ({
 
       try {
         const prefResult = await authService.fetchPreferences();
-        set({ preferences: prefResult.preferences });
+        if (session === sessionId) set({ preferences: prefResult.preferences });
       } catch {
-        set({ preferences: null });
+        if (session === sessionId) set({ preferences: null });
       }
+      if (session !== sessionId) throw new Error('Session changed.');
 
       return result.user;
     } catch (err) {
+      if (session !== sessionId) throw err;
       set({
         isLoading: false,
         error: err?.message || 'Invalid email or password.',
@@ -141,32 +167,37 @@ export const useAuthStore = create((set, get) => ({
   },
 
   logout: async () => {
+    const session = sessionId;
     set({ isLoading: true, error: null });
     try {
       await authService.logoutSession();
     } catch {
       // Clear local session regardless of network/cookie state
     } finally {
-      get().clearSession();
+      if (session === sessionId) get().clearSession();
     }
   },
 
   logoutAll: async () => {
+    const session = sessionId;
     set({ isLoading: true, error: null });
     try {
       await authService.logoutAllSessions();
     } finally {
-      get().clearSession();
+      if (session === sessionId) get().clearSession();
     }
   },
 
   updateProfile: async (payload) => {
+    const session = sessionId;
     set({ isLoading: true, error: null });
     try {
       const result = await authService.updateCurrentUser(payload);
+      if (session !== sessionId) throw new Error('Session changed.');
       set({ user: result.user, isLoading: false });
       return result.user;
     } catch (err) {
+      if (session !== sessionId) throw err;
       set({
         isLoading: false,
         error: err?.message || 'Unable to update profile.',
@@ -176,18 +207,23 @@ export const useAuthStore = create((set, get) => ({
   },
 
   fetchPreferences: async () => {
+    const session = sessionId;
     const result = await authService.fetchPreferences();
+    if (session !== sessionId) return null;
     set({ preferences: result.preferences });
     return result.preferences;
   },
 
   savePreferences: async (payload) => {
+    const session = sessionId;
     set({ isLoading: true, error: null });
     try {
       const result = await authService.updatePreferences(payload);
+      if (session !== sessionId) throw new Error('Session changed.');
       set({ preferences: result.preferences, isLoading: false });
       return result.preferences;
     } catch (err) {
+      if (session !== sessionId) throw err;
       set({
         isLoading: false,
         error: err?.message || 'Unable to save cooking preferences.',
@@ -197,9 +233,11 @@ export const useAuthStore = create((set, get) => ({
   },
 
   completeOnboarding: async (payload) => {
+    const session = sessionId;
     set({ isLoading: true, error: null });
     try {
       const result = await authService.completeOnboarding(payload);
+      if (session !== sessionId) throw new Error('Session changed.');
       set({
         user: result.user,
         preferences: result.preferences,
@@ -208,6 +246,7 @@ export const useAuthStore = create((set, get) => ({
       });
       return result;
     } catch (err) {
+      if (session !== sessionId) throw err;
       set({
         isLoading: false,
         error: err?.message || 'Unable to complete onboarding.',
@@ -217,9 +256,11 @@ export const useAuthStore = create((set, get) => ({
   },
 
   changePassword: async (payload) => {
+    const session = sessionId;
     set({ isLoading: true, error: null });
     try {
       const result = await authService.changeUserPassword(payload);
+      if (session !== sessionId) throw new Error('Session changed.');
       set({
         user: result.user,
         accessToken: result.accessToken,
@@ -229,6 +270,7 @@ export const useAuthStore = create((set, get) => ({
       });
       return result;
     } catch (err) {
+      if (session !== sessionId) throw err;
       set({
         isLoading: false,
         error: err?.message || 'Unable to change password.',
@@ -241,5 +283,5 @@ export const useAuthStore = create((set, get) => ({
 registerAuthHandlers({
   getAccessToken: () => useAuthStore.getState().accessToken,
   refreshSession: () => useAuthStore.getState().refreshSession(),
-  onAuthFailure: () => useAuthStore.getState().clearSession(),
+  getSessionId: () => sessionId,
 });

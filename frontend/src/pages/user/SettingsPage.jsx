@@ -1,5 +1,8 @@
+import { LoadingState, LoadError } from '../../components/common/RequestState';
+import { useUnsavedChanges, useConfirmSignOut } from '../../routes/useUnsavedChanges';
+import { apiClient } from '../../services/apiClient';
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { KeyRound, LogOut, Save, ShieldAlert } from 'lucide-react';
 import { AppLayout } from '../../layouts/AppLayout';
 import { Button } from '../../components/ui/Button';
@@ -21,6 +24,40 @@ import { useAuthStore } from '../../store/useAuthStore';
 const MIN_PASSWORD_LENGTH = 12;
 const MAX_PASSWORD_BYTES = 72;
 
+function DeletionRequest() {
+  const user = useAuthStore(state => state.user);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  if (user?.role !== 'user') return null;
+  const pending = !!user.deletionRequestedAt;
+  async function submit(event) {
+    event.preventDefault();
+    const password = event.currentTarget.elements.password.value;
+    event.currentTarget.reset();
+    setBusy(true);
+    setError('');
+    try {
+      await apiClient.post('/me/deletion', { password, request: !pending });
+      useAuthStore.setState(state => state.user?.id === user.id
+        ? { user: { ...state.user, deletionRequestedAt: pending ? null : new Date().toISOString() } } : {});
+    } catch (err) {
+      setError(err.status === 429 ? 'Try again in 15 minutes.' : 'Check your password and refresh to confirm request status.');
+    } finally { setBusy(false); }
+  }
+  return <section className="space-y-3 ui-card p-6">
+    <h2 className="text-xl font-bold">Account deletion</h2>
+    <p role="status" className="text-sm text-text-secondary">{pending
+      ? 'Deletion requested. You can withdraw before an administrator starts removal.'
+      : 'An administrator will review your request. Approval permanently removes your account and kitchen data. Audit events remain.'}</p>
+    <form onSubmit={submit} className="flex flex-wrap gap-3">
+      <input required type="password" autoComplete="current-password" aria-label="Deletion request password"
+        className="min-w-0 rounded-xl bg-bg-primary p-3" placeholder="Confirm your password" name="password" />
+      <button disabled={busy} className="font-semibold text-red-300">{pending ? 'Withdraw request' : 'Request deletion'}</button>
+    </form>
+    {error && <p role="alert">{error}</p>}
+  </section>;
+}
+
 export function SettingsPage() {
   const navigate = useNavigate();
   const preferences = useAuthStore((s) => s.preferences);
@@ -31,6 +68,10 @@ export function SettingsPage() {
   const logoutAll = useAuthStore((s) => s.logoutAll);
   const isLoading = useAuthStore((s) => s.isLoading);
 
+  const confirmSignOut = useConfirmSignOut();
+  const [attempt, setAttempt] = useState(0);
+  const [loadState, setLoadState] = useState('loading');
+  const [baseline, setBaseline] = useState(DEFAULT_PREFERENCES);
   const [prefForm, setPrefForm] = useState(DEFAULT_PREFERENCES);
   const [passwordForm, setPasswordForm] = useState({
     currentPassword: '',
@@ -40,11 +81,16 @@ export function SettingsPage() {
   const [passwordErrors, setPasswordErrors] = useState({});
   const [toast, setToast] = useState({ message: '', type: 'info' });
 
+  useUnsavedChanges(JSON.stringify(prefForm) !== JSON.stringify(baseline) || Object.values(passwordForm).some(Boolean));
+
   useEffect(() => {
     if (!preferences) {
-      fetchPreferences().catch(() => {});
+      let active = true;
+      fetchPreferences().then(() => { if (active) setLoadState('ready'); })
+        .catch(() => { if (active) setLoadState('failed'); });
+      return () => { active = false; };
     } else {
-      setPrefForm({
+      const saved = {
         dietaryPreference: preferences.dietaryPreference || 'omnivore',
         preferredCuisines: preferences.preferredCuisines || [],
         allergies: preferences.allergies || [],
@@ -53,9 +99,11 @@ export function SettingsPage() {
         maximumCookingTime: preferences.maximumCookingTime || 45,
         cookingExperience: preferences.cookingExperience || 'beginner',
         preferHighProtein: Boolean(preferences.preferHighProtein),
-      });
+      };
+      setBaseline(saved);
+      setPrefForm(saved);
     }
-  }, [preferences, fetchPreferences]);
+  }, [preferences, fetchPreferences, attempt]);
 
   const toggleCuisine = (cuisine) => {
     setPrefForm((prev) => {
@@ -108,7 +156,11 @@ export function SettingsPage() {
     }
 
     setPasswordErrors(nextErrors);
-    if (Object.keys(nextErrors).length > 0) return;
+    if (Object.keys(nextErrors).length > 0) {
+      const form = e.currentTarget;
+      window.requestAnimationFrame(() => form.querySelector('[aria-invalid="true"]')?.focus());
+      return;
+    }
 
     try {
       await changePassword(passwordForm);
@@ -130,11 +182,13 @@ export function SettingsPage() {
   };
 
   const handleLogout = async () => {
+    if (!confirmSignOut()) return;
     await logout();
     navigate('/', { replace: true });
   };
 
   const handleLogoutAll = async () => {
+    if (!confirmSignOut()) return;
     await logoutAll();
     navigate('/', { replace: true });
   };
@@ -143,7 +197,7 @@ export function SettingsPage() {
     <AppLayout title="Settings" activeItem="settings">
       <div className="mx-auto max-w-3xl space-y-8">
         {/* Culinary Preferences */}
-        <section className="rounded-3xl border border-border-primary bg-bg-secondary p-6 sm:p-8">
+        <section className="ui-card p-6 sm:p-8">
           <h2 className="font-display text-xl font-extrabold text-text-primary">
             Culinary &amp; Dietary Preferences
           </h2>
@@ -151,6 +205,12 @@ export function SettingsPage() {
             Update your dietary style, cuisines, allergies, and cooking constraints.
           </p>
 
+          {!preferences && loadState !== 'ready' ? (loadState === 'failed' ? (
+            <LoadError message="Could not load your cooking preferences." retry={() => {
+              setLoadState('loading');
+              setAttempt(value => value + 1);
+            }} />
+          ) : <LoadingState label="Loading cooking preferences..." />) : (
           <form onSubmit={handleSavePreferences} className="mt-6 space-y-6">
             <div>
               <span className="block text-xs font-medium uppercase tracking-wider text-text-secondary">
@@ -303,10 +363,11 @@ export function SettingsPage() {
               {isLoading ? 'Saving...' : 'Save Preferences'}
             </Button>
           </form>
+          )}
         </section>
 
         {/* Security & Password */}
-        <section className="rounded-3xl border border-border-primary bg-bg-secondary p-6 sm:p-8">
+        <section className="ui-card p-6 sm:p-8">
           <h2 className="font-display text-xl font-extrabold text-text-primary">
             Password &amp; Security
           </h2>
@@ -367,15 +428,19 @@ export function SettingsPage() {
           </form>
         </section>
 
+        <section className="ui-card space-y-3 p-5">
+          <h2 className="text-xl font-bold">Help test FridgeChef</h2>
+          <p>Try a kitchen task, share private feedback and check fixes.</p>
+          <Link className="ui-button ui-secondary" to="/app/feedback">Tester feedback</Link>
+        </section>
+
         {/* Session Controls */}
-        <section className="rounded-3xl border border-border-primary bg-bg-secondary p-6 sm:p-8">
+        <section className="ui-card p-6 sm:p-8">
           <h2 className="font-display text-xl font-extrabold text-text-primary">
             Active Sessions
           </h2>
           <p className="mt-1 text-sm text-text-secondary">
-            Sign out of this browser or revoke all active refresh sessions across
-            every device. Note: short-lived access tokens expire naturally within 15
-            minutes.
+            Sign out here, or sign out everywhere to end all active sessions across your devices.
           </p>
 
           <div className="mt-5 flex flex-wrap gap-3">
@@ -387,6 +452,7 @@ export function SettingsPage() {
             </Button>
           </div>
         </section>
+        <DeletionRequest />
       </div>
 
       <Toast

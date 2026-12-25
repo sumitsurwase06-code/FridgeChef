@@ -1,11 +1,9 @@
-import { lazy, Suspense } from 'react';
+import { memo } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertCircle, ArrowUpRight, CalendarClock, Camera, CircleOff, Package, TimerOff, Upload } from 'lucide-react';
 import { categories, locations, labelFor, countdown } from '../pantry/options';
-import { LoadingSkeleton } from '../../components/common/LoadingSkeleton';
-
-const WasteChart = lazy(() => import('./WasteChart'));
-const panel = 'min-w-0 rounded-3xl border border-border-primary bg-bg-secondary p-5 sm:p-6';
+import WasteChart from './WasteChart';
+const panel = 'min-w-0 ui-card ui-panel';
 const heading = 'font-display text-lg font-bold';
 const secondary = 'text-sm text-text-secondary';
 const date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
@@ -89,9 +87,7 @@ function Waste({ waste }) {
       <p className={secondary}>{count} {count === 1 ? 'entry' : 'entries'} in the last 7 days</p>
       {count > 0 ? (
         <>
-          <Suspense fallback={<LoadingSkeleton className="mt-4 h-40 rounded-2xl" />}>
-            <WasteChart days={waste.days} />
-          </Suspense>
+          <WasteChart days={waste.days} />
           <ul className="sr-only">{waste.days.map(day => <li key={day.date}>{day.date} — {day.count}</li>)}</ul>
           <div className="mt-3 flex flex-wrap gap-2">
             {waste.totals.map(row => (
@@ -145,7 +141,7 @@ function Scans({ scans }) {
   );
 }
 
-export function KitchenReport({ data }) {
+export const KitchenReport = memo(function KitchenReport({ data }) {
   return (
     <>
       <nav aria-label="Pantry overview" className="grid grid-cols-2 gap-3 sm:grid-cols-5">
@@ -171,4 +167,4 @@ export function KitchenReport({ data }) {
       </div>
     </>
   );
-}
+});

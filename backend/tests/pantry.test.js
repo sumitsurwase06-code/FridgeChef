@@ -178,6 +178,14 @@ describe.runIf(process.env.PANTRY_MONGO_TEST === '1')('Local MongoDB pantry API'
     const page = await call('get', '?search=mil&category=dairy&limit=2&page=2').expect(200);
     expect(page.body.data.pagination).toMatchObject({ total: 3, totalPages: 2 });
     expect(page.body.data.items).toHaveLength(1);
+    expect(page.body.data).not.toHaveProperty('summary');
+    const combined = await call('get', '?includeSummary=true&category=dairy&limit=2').expect(200);
+    expect(combined.body.data.summary).toEqual((await call('get', '/summary')).body.data);
+    expect(combined.body.data.items).toHaveLength(2);
+    const all = (await call('get', '?includeSummary=true').expect(200)).body.data;
+    expect(all.pagination.total).toBe(all.summary.totalItems);
+    expect((await call('get', '?includeSummary=true', other)).body.data.summary.totalItems).toBe(0);
+    await call('get', '?includeSummary=invalid').expect(400);
     expect((await call('get', '?storageLocation=countertop')).body.data.items).toHaveLength(1);
     expect((await call('get', '?search=.*')).body.data.items).toHaveLength(0);
     const expiring = await call('get', '/expiring').expect(200);

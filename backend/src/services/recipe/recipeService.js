@@ -1,3 +1,4 @@
+import { setRecipePhoto } from './recipePhoto.js';
 import mongoose from 'mongoose';
 import { normalizeIngredientName } from '../scan/ingredientNormalizationService.js';
 import { Recipe } from '../../models/Recipe.js';
@@ -38,14 +39,22 @@ async function save(recipe) {
   }
 }
 
-export function createRecipe(userId, fields) {
-  return save(new Recipe({ ...fields, createdBy: userId }));
+export async function createRecipe(userId, fields, file) {
+  const recipe = new Recipe({ ...fields, createdBy: userId });
+  await setRecipePhoto(recipe, file);
+  return save(recipe);
 }
 
-export async function updateRecipe(id, { version, ...fields }) {
+export async function updateRecipe(id, { version, removePhoto, ...fields }, file) {
   const recipe = requireRecipe(await Recipe.findById(id));
   if (version !== undefined && version !== recipe.__v) throw conflict();
   recipe.set(fields);
+  if (removePhoto) {
+    recipe.set('customPhoto', undefined);
+    recipe.markModified('customPhoto');
+    recipe.photoKey = undefined;
+  }
+  await setRecipePhoto(recipe, file);
   return save(recipe);
 }
 

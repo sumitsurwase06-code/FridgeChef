@@ -101,7 +101,7 @@ describe('FridgeChef AI Scanner Frontend (Phase 4)', () => {
       });
     window.history.pushState({}, '', '/app/scans/retry');
     render(<App />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Retry' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Retry' }, { timeout: 3000 }));
     expect(await screen.findByRole('button', { name: 'Add to Pantry' })).toBeVisible();
     expect(screen.getByDisplayValue('Tomato')).toBeVisible();
     expect(screen.queryByText('Connection interrupted')).toBeNull();

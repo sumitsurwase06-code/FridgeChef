@@ -37,11 +37,18 @@ jobs:
           npm ci
           npm ci --prefix backend
           npm ci --prefix frontend
-      - name: Run linters
-        run: npm run lint
-      - name: Run tests
-        run: npm test
-      - name: Build frontend
-        run: npm run build
-      - name: Verify pantry workflow in Chrome
-        run: npm run test:pantry
+      - name: Verify administration, AI Chef, reference data, lint, tests, production build and Chrome workflows
+        run: npm run verify:admin
+      - name: Verify browser services, API, MongoDB and simulated AI responses
+        run: npm run verify:integration
+      - name: Check private feedback and tester confirmation in Chrome
+        run: npm run verify:uat
+      - name: Prepare additional browser engines
+        run: |
+          node node_modules/playwright-core/cli.js install --with-deps firefox webkit
+          node node_modules/playwright-core/cli.js install msedge
+      - name: Verify desktop and mobile journeys in Chrome, Edge, Firefox and WebKit
+        run: npm run verify:browsers
+      - name: Verify public navigation, form focus and recipe previews
+        if: ${{ !cancelled() && hashFiles('frontend/dist/index.html') != '' }}
+        run: npm --prefix frontend run test:browsers

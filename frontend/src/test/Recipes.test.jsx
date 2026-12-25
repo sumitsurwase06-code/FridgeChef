@@ -66,11 +66,7 @@ it('retries failed recommendations and submits filters to the full catalog', asy
 });
 
 it('shows the caller’s conflict even when all pantry ingredients are present', async () => {
-  // jsdom lacks native modal methods. Chrome exercises the actual dialog in the browser suite.
-  const dialog = window.HTMLDialogElement.prototype;
   vi.spyOn(apiClient, 'put').mockResolvedValue({});
-  dialog.showModal ??= function () { this.open = true; };
-  dialog.close ??= function () { this.open = false; };
   const recipe = { id: 'abc', title: 'Toast', ingredients: [], steps: ['Toast bread.'], allergens: ['Wheat'] };
   const match = { readyToCook: true, servings: 2, matchedCount: 1, requiredCount: 1, matchPercentage: 100, missing: [] };
   vi.spyOn(apiClient, 'get').mockResolvedValueOnce(response({ ...empty, recommendations: [] }))

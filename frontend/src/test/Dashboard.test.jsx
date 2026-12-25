@@ -58,9 +58,8 @@ it('cancels pending data when the overview unmounts', () => {
 });
 
 it('opens the pantry filtered by expiry and ignores invalid URL values', async () => {
-  vi.spyOn(api, 'listItems').mockResolvedValue({ items: [], pagination: { page: 1, total: 0, totalPages: 0 } });
-  vi.spyOn(api, 'getSummary').mockResolvedValue(empty.summary);
+  vi.spyOn(api, 'listItems').mockResolvedValue({ summary: empty.summary, items: [], pagination: { page: 1, total: 0, totalPages: 0 } });
   render(<MemoryRouter initialEntries={['/app/pantry?expiry=expiring_soon&sort=expiry&stock=bogus']}><PantryPage /></MemoryRouter>);
   await screen.findByText('No matching ingredients');
-  expect(api.listItems.mock.calls[0][0]).toEqual({ expiry: 'expiring_soon', sort: 'expiry', page: 1, limit: 12 });
+  expect(api.listItems.mock.calls[0][0]).toEqual({ expiry: 'expiring_soon', sort: 'expiry', page: 1, limit: 12, includeSummary: true });
 });

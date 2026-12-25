@@ -162,7 +162,7 @@ export function ScanIngredientsPage() {
         <div
           role="tablist"
           aria-label="Scanner input methods"
-          className="inline-flex flex-wrap gap-2 rounded-2xl border border-border-primary bg-bg-secondary p-1.5"
+          className="inline-flex flex-wrap gap-2 ui-card p-1.5"
         >
           <button
             type="button"
@@ -217,7 +217,7 @@ export function ScanIngredientsPage() {
         {mode === 'manual' ? (
           <form
             onSubmit={handleManualSubmit}
-            className="space-y-6 rounded-3xl border border-border-primary bg-bg-secondary p-6 sm:p-8"
+            className="space-y-6 ui-card p-6 sm:p-8"
           >
             <div>
               <h3 className="font-display text-lg font-bold text-text-primary">
@@ -278,7 +278,7 @@ export function ScanIngredientsPage() {
             )}
 
             {/* Privacy & Limitation Disclosure */}
-            <div className="rounded-2xl border border-border-primary bg-bg-secondary p-5">
+            <div className="ui-card p-5">
               <div className="flex items-start gap-3">
                 <ShieldCheck
                   className="mt-0.5 h-5 w-5 shrink-0 text-accent-primary"

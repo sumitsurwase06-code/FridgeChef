@@ -32,6 +32,10 @@ const userSchema = new mongoose.Schema(
       required: true,
       select: false,
     },
+    sessionVersion: { type: Number, default: 0 },
+    deletionRequestedAt: Date,
+    deleting: Boolean,
+    initialAdmin: { type: Boolean, immutable: true, select: false },
     role: {
       type: String,
       enum: Object.values(USER_ROLES),
@@ -78,5 +82,10 @@ const userSchema = new mongoose.Schema(
     },
   }
 );
+
+userSchema.index({ createdAt: -1, _id: -1 });
+
+// Concurrent first-run commands must never create two initial administrators.
+userSchema.index({ initialAdmin: 1 }, { unique: true, partialFilterExpression: { initialAdmin: true } });
 
 export const User = mongoose.models.User || mongoose.model('User', userSchema);
